@@ -65,6 +65,71 @@ def test_full_auto_walk_is_logged():
     assert len(eng.state.history) == 1
 
 
+
+def test_interrupted_return_requires_a_fresh_confirmation():
+    eng, _ = make()
+    eng.on_ssid("HomeNet", T0 - 100, initial=True)
+    leave(eng, T0)
+    assert kinds(eng.tick(T0 + 60)) == ["started"]
+
+    first_return = T0 + 20 * MIN
+    delay = eng.settings.return_delay
+    assert eng.on_ssid("HomeNet", first_return) == []
+    assert eng.next_deadline() == first_return + delay
+    assert eng.on_ssid("Not Connected", first_return + 20) == []
+    # The away guard masks a stale timer publicly; verify it is cleared too.
+    assert eng._home_since is None
+    assert eng.next_deadline() == T0 + eng.settings.max_duration + 1
+    assert eng.tick(first_return + delay + 1) == []
+    assert eng.state.tracking
+    assert eng.state.departed == T0
+    assert eng.state.history == []
+
+    second_return = T0 + 25 * MIN
+    assert eng.on_ssid("HomeNet", second_return) == []
+    assert eng.next_deadline() == second_return + delay
+    assert eng.tick(second_return + delay - 1) == []
+    assert eng.state.tracking
+    assert eng.state.departed == T0
+    assert eng.state.history == []
+    effects = eng.tick(second_return + delay)
+    assert kinds(effects) == ["completed"]
+    assert effects[0].walk.start == T0
+    assert effects[0].walk.end == second_return
+    assert effects[0].walk.source == "auto"
+    assert eng.state.history == [effects[0].walk]
+    assert not eng.state.tracking
+    assert eng.next_deadline() is None
+    assert eng.tick(second_return + delay + 1) == []
+    assert len(eng.state.history) == 1
+
+
+def test_switching_home_network_preserves_return_confirmation():
+    eng, _ = make()
+    eng.on_ssid("HomeNet", T0 - 100, initial=True)
+    leave(eng, T0)
+    assert kinds(eng.tick(T0 + 60)) == ["started"]
+
+    returned = T0 + 20 * MIN
+    deadline = returned + eng.settings.return_delay
+    assert eng.on_ssid("HomeNet", returned) == []
+    assert eng.next_deadline() == deadline
+    assert eng.on_ssid("HomeNet-IOT", returned + 20) == []
+    assert eng.next_deadline() == deadline
+    assert eng.tick(deadline - 1) == []
+    assert eng.state.tracking
+    assert eng.state.departed == T0
+    assert eng.state.history == []
+    effects = eng.tick(deadline)
+    assert kinds(effects) == ["completed"]
+    assert effects[0].walk.start == T0
+    assert effects[0].walk.end == returned
+    assert effects[0].walk.source == "auto"
+    assert eng.state.history == [effects[0].walk]
+    assert not eng.state.tracking
+    assert eng.next_deadline() is None
+
+
 def test_no_start_without_recent_door_opening():
     eng, _ = make()
     eng.on_ssid("HomeNet", T0 - 100, initial=True)
