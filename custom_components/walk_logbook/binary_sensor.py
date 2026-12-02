@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from homeassistant.components.binary_sensor import BinarySensorEntity
+from homeassistant.components.binary_sensor import BinarySensorDeviceClass, BinarySensorEntity
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_platform
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
@@ -47,6 +47,7 @@ async def async_setup_entry(
 class WalkActiveBinarySensor(WalkEntity, BinarySensorEntity):
     """On while a walk is being tracked."""
 
+    _attr_device_class = BinarySensorDeviceClass.RUNNING
     _attr_icon = "mdi:dog-side"
 
     def __init__(self, manager) -> None:

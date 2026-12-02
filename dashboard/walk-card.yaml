@@ -3,29 +3,25 @@
 # Entity IDs below assume you named the integration "Dog".
 # If you used another name, replace "dog" with its slug
 # (Settings > Devices & services > Walk Logbook > entities shows the exact IDs).
-type: grid
+type: vertical-stack
 cards:
   - type: heading
-    heading: Dog walks
+    heading: Walks
     icon: mdi:dog-side
   - type: markdown
-    grid_options:
-      columns: 12
-    content: >
+    content: |
       {% set w = 'binary_sensor.dog_walk_in_progress' %}
       {% if is_state(w, 'on') %}
       **Walk in progress** · {{ ((now() - as_datetime(state_attr(w, 'started'))).total_seconds() / 60) | int }} min
       {% if state_attr(w, 'excluded') %}
 
-      ⚠️ This outing won't be logged ({{ {'left_zone': 'the phone left the allowed zone',
-      'location_unknown': 'the phone location is unknown',
-      'too_long': 'it ran too long'}[state_attr(w, 'excluded_reason')] | default('excluded') }}).
+      ⚠️ This outing won't be logged (the phone left the allowed zone).
       {% endif %}
       {% else %}
       Ready for your next walk.
       {% endif %}
 
-      **Last walk**  
+      **Last walk**
       {{ state_attr('sensor.dog_last_walk', 'summary') | default('No walks logged yet', true) }}
 
       **Today:** {{ states('sensor.dog_walks_today') }} walk(s),
@@ -39,6 +35,7 @@ cards:
       entity: button.dog_start_walk
       name: Start walk
       show_state: false
+      icon_height: 32px
       tap_action:
         action: toggle
   - type: conditional
@@ -52,52 +49,52 @@ cards:
           entity: button.dog_finish_walk
           name: Finish walk
           show_state: false
+          icon_height: 32px
           tap_action:
             action: toggle
         - type: button
           entity: button.dog_cancel_walk
           name: Cancel
           show_state: false
+          icon_height: 32px
           tap_action:
             action: toggle
   # Quick-log row: keep only the types you enabled in Configure > Quick-log buttons.
   - type: horizontal-stack
-    grid_options:
-      columns: 12
     cards:
       - type: button
         entity: button.dog_log_pee
         name: Pee
         show_state: false
+        icon_height: 32px
         tap_action: { action: toggle }
       - type: button
         entity: button.dog_log_poop
         name: Poop
         show_state: false
+        icon_height: 32px
         tap_action: { action: toggle }
       - type: button
         entity: button.dog_log_food
         name: Food
         show_state: false
+        icon_height: 32px
         tap_action: { action: toggle }
       - type: button
         entity: button.dog_log_water
         name: Water
         show_state: false
+        icon_height: 32px
         tap_action: { action: toggle }
   - type: markdown
-    grid_options:
-      columns: 12
     content: >
       Today — pee {{ state_attr('sensor.dog_last_pee', 'today') }} ·
       poop {{ state_attr('sensor.dog_last_poop', 'today') }} ·
       food {{ state_attr('sensor.dog_last_food', 'today') }} ·
       water {{ state_attr('sensor.dog_last_water', 'today') }}
   - type: logbook
-    title: Recent walks
+    title: Recent activity
     hours_to_show: 168
-    grid_options:
-      columns: 12
     target:
       entity_id:
         - binary_sensor.dog_walk_in_progress

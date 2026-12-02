@@ -10,7 +10,7 @@ Detection rule (the same one the original hand-written automation used):
               network for ``departure_delay`` seconds (and, if a zone is
               configured, the phone is still inside that zone).
 * **Exclude** while a walk is running, any location report outside the zone
-              (or an unknown location) marks the *whole* outing as "not a walk".
+              marks the *whole* outing as "not a walk" (unknown location is ignored).
 * **Finish**  the phone has been back on a home Wi-Fi network for
               ``return_delay`` seconds. Walks shorter than ``min_duration`` or
               longer than ``max_duration`` are discarded.
@@ -27,7 +27,6 @@ SOURCE_MANUAL = "manual"
 SOURCE_BACKFILL = "backfill"
 
 EXCLUDED_LEFT_ZONE = "left_zone"
-EXCLUDED_LOCATION_UNKNOWN = "location_unknown"
 EXCLUDED_TOO_LONG = "too_long"
 
 MAX_HISTORY = 200
@@ -298,11 +297,11 @@ class WalkEngine:
             self.state.excluded_reason = reason
 
     def _refresh_exclusion(self, now: float) -> None:  # noqa: ARG002
-        probe = self._zone_probe()
-        if probe is False:
+        # Only a *positive* "outside the zone" report excludes the outing. A missing or
+        # unusable location (e.g. right after a Home Assistant restart, before the phone
+        # entity exists) is "no information", not evidence that you left.
+        if self._zone_probe() is False:
             self._exclude(EXCLUDED_LEFT_ZONE)
-        elif probe is None:
-            self._exclude(EXCLUDED_LOCATION_UNKNOWN)
 
     def _record(self, walk: Walk) -> None:
         history = self.state.history

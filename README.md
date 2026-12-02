@@ -110,7 +110,7 @@ It shows current status, last walk, today's totals, Start/Finish/Cancel, quick-l
 | Step | Rule |
 |---|---|
 | **Start** | Door opened ≤ *door window* ago **and** phone off every home Wi-Fi for *departure delay* **and** phone inside the allowed zone |
-| **Exclude** | While a walk runs, a location report outside the zone — or no usable location — marks the *entire* outing excluded, even if you re-enter the zone |
+| **Exclude** | While a walk runs, a location report outside the zone marks the *entire* outing excluded, even if you re-enter the zone. A missing/unavailable location is ignored (so a Home Assistant restart mid-walk is safe) |
 | **Finish** | Phone back on a home Wi-Fi for *return delay*; logged only if not excluded and within min/max length |
 | **Manual start** | Needs the phone inside the zone; finishes automatically on the *next* return to home Wi-Fi, or press Finish |
 

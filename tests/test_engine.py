@@ -120,14 +120,17 @@ def test_leaving_zone_excludes_whole_outing_even_if_it_returns():
     assert not eng.state.tracking and not eng.state.excluded
 
 
-def test_unknown_location_excludes():
+def test_unknown_location_does_not_exclude():
+    """E.g. right after a restart, before the phone entity exists."""
     eng, zone = make()
     eng.on_ssid("HomeNet", T0 - 100, initial=True)
     leave(eng, T0)
     eng.tick(T0 + 60)
     zone.value = None
     eng.on_location(T0 + 5 * MIN)
-    assert eng.state.excluded_reason == "location_unknown"
+    assert eng.state.tracking and not eng.state.excluded
+    eng.on_ssid("HomeNet", T0 + 20 * MIN)
+    assert kinds(eng.tick(T0 + 21 * MIN)) == ["completed"]
 
 
 def test_phone_outside_zone_at_departure_does_not_start():

@@ -407,3 +407,25 @@ async def test_add_walk_naive_time_uses_ha_timezone(hass: HomeAssistant) -> None
     )
     assert events[0].data["start"].startswith(today.strftime("%Y-%m-%dT07:00"))
     assert events[0].data["duration_minutes"] == 30
+
+
+async def test_restart_with_missing_phone_entity_keeps_walk_valid(hass: HomeAssistant, freezer) -> None:
+    """Regression: the phone entity doesn't exist yet at startup; the walk must survive."""
+    entry = await _setup(hass)
+    events = async_capture_events(hass, EVENT_WALK)
+    await _leave(hass, freezer)
+    assert _active(hass).state == "on"
+    await hass.config_entries.async_unload(entry.entry_id)
+    hass.states.async_remove(PHONE)
+    hass.states.async_remove(SSID)
+    await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    assert _active(hass).state == "on" and _active(hass).attributes["excluded"] is False
+
+    hass.states.async_set(PHONE, "home", IN_ZONE)
+    hass.states.async_set(SSID, "Not Connected")
+    await _advance(hass, freezer, 20 * 60)
+    hass.states.async_set(SSID, "HomeNet")
+    await hass.async_block_till_done()
+    await _advance(hass, freezer, 61)
+    assert len(events) == 1
