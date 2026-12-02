@@ -44,7 +44,7 @@ GPS-only approaches fail for walks that stay inside a generous home zone; Wi-Fi 
 
 **HACS (recommended)**
 
-1. HACS → ⋮ → *Custom repositories* → add `https://github.com/ameetmadan/walk-logbook`, category *Integration*.
+1. HACS → ⋮ → *Custom repositories* → add `https://github.com/ameetmadan/HA-walk-log-book`, category *Integration*.
 2. Install **Walk Logbook**, restart Home Assistant.
 3. *Settings → Devices & services → Add integration → Walk Logbook*.
 
