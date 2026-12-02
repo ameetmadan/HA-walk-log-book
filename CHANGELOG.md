@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.0 — unreleased
+## 0.1.0 — 2026-12-02
 
 First packaged version, extracted from a hand-written Home Assistant package.
 

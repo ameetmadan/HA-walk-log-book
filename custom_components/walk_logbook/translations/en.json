@@ -147,7 +147,7 @@
       "message": "The end time must be after the start time."
     },
     "event_not_tracked": {
-      "message": "'{event_type}' is not enabled for this entry. Turn it on under Configure > Quick-log buttons."
+      "message": "The event type {event_type} is not enabled for this entry. Turn it on under Configure > Quick-log buttons."
     }
   },
   "services": {
