@@ -14,6 +14,26 @@ water, medicine and treats. No collar, no extra hardware, no cloud.
 Dog walk   02 Dec 17:10–17:34 · 24 min (detected automatically)
 ```
 
+## Screenshots
+
+Captured from a real Home Assistant 2026.11 running this integration (demo data).
+
+<table>
+  <tr>
+    <td align="center"><b>Walk detected automatically</b><br><sub>Door opened → phone left home Wi-Fi</sub><br><img src="docs/images/dashboard-walking.png" width="360" alt="Dashboard card while a walk is in progress"></td>
+    <td align="center"><b>Walk logged + quick logs</b><br><sub>Phone back on Wi-Fi → entry in the logbook</sub><br><img src="docs/images/dashboard-idle.png" width="360" alt="Dashboard card after a walk with the logbook"></td>
+  </tr>
+</table>
+
+<table>
+  <tr>
+    <td align="center"><b>Setup: what to watch</b><br><img src="docs/images/setup-entities.png" width="360" alt="Config flow step 1: phone, Wi-Fi sensor, door, zone, notification"></td>
+    <td align="center"><b>Setup: Wi-Fi names and timing</b><br><img src="docs/images/setup-timing.png" width="360" alt="Config flow step 2: home Wi-Fi names, quick-log buttons, thresholds"></td>
+  </tr>
+</table>
+
+<p align="center"><b>Everything the integration creates, per dog</b><br><img src="docs/images/device.png" width="760" alt="Device page with controls, sensors and activity"></p>
+
 ## Why another tracker?
 
 Existing dog integrations are manual loggers, pet-door/collar integrations, or presence
