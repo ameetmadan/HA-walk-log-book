@@ -1,7 +1,7 @@
 # Dashboard card for Walk Logbook — uses only built-in cards.
 #
-# Entity IDs below assume you named the integration "Dog walk".
-# If you used another name, replace "dog_walk" with its slug
+# Entity IDs below assume you named the integration "Dog".
+# If you used another name, replace "dog" with its slug
 # (Settings > Devices & services > Walk Logbook > entities shows the exact IDs).
 type: grid
 cards:
