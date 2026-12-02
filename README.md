@@ -1,0 +1,124 @@
+# Walk Logbook
+
+[![hacs][hacs-badge]][hacs-url]
+
+Automatic, zone-aware **walk logging for Home Assistant** — built for dog walks, works for any
+"I step out of the house for a bit" activity. No collar, no extra hardware, no cloud.
+
+> *Door opens → phone drops home Wi-Fi → walk starts. Phone rejoins home Wi-Fi → walk is logged
+> with start, end and duration.* If the phone ever leaves your **allowed zone** during the outing,
+> it was an errand, not a walk, and nothing is logged.
+
+```
+Dog walk   02 Dec 17:10–17:34 · 24 min (detected automatically)
+```
+
+## Why another tracker?
+
+Existing dog integrations are manual loggers, pet-door/collar integrations, or presence
+detectors that don't measure a duration (see [docs/COMPARISON.md](docs/COMPARISON.md)).
+GPS-only approaches fail for walks that stay inside a generous home zone; Wi-Fi drop doesn't.
+
+## Install
+
+**HACS (recommended)**
+
+1. HACS → ⋮ → *Custom repositories* → add `https://github.com/ameetmadan/walk-logbook`, category *Integration*.
+2. Install **Walk Logbook**, restart Home Assistant.
+3. *Settings → Devices & services → Add integration → Walk Logbook*.
+
+**Manual**: copy `custom_components/walk_logbook/` into your config's `custom_components/`, restart.
+
+## Prerequisites
+
+| You need | How |
+|---|---|
+| Phone with the **Companion app** | location permission set to **Always** |
+| **Wi-Fi SSID sensor** | Companion app → *Settings → Sensors → Connectivity → SSID* (enable it). Android also needs location permission for SSID to be readable. |
+| Phone **location** entity | `device_tracker.*` or `person.*` |
+| *(recommended)* a door sensor | any `binary_sensor` that turns `on` when the door opens |
+| *(recommended)* a zone | a Home Assistant zone that covers everywhere your walks can go |
+| *(optional)* a notify entity | e.g. `notify.<your_phone>`, to be told when a walk starts automatically |
+
+## Configure
+
+The setup has two screens.
+
+1. **Entities** — name, phone location, Wi-Fi SSID sensor, and optionally door sensor, allowed zone, notify entity.
+2. **Wi-Fi & timing** — your home Wi-Fi names (the current one is pre-filled; add guest/IoT networks too) and thresholds:
+
+| Setting | Default | Meaning |
+|---|---|---|
+| Departure delay | 60 s | Phone must be off home Wi-Fi this long before a walk starts (filters Wi-Fi blips). The walk is back-dated to when Wi-Fi dropped. |
+| Return delay | 60 s | Phone must be back on home Wi-Fi this long before the walk ends. |
+| Door window | 11 min | The door must have opened within this time of the departure being confirmed. Leave the door sensor empty to disable the door requirement. |
+| Shortest / longest walk | 2 / 180 min | Outside this range the outing is discarded (GPS junk, stale connections). |
+
+Everything can be changed later via *Configure* on the integration.
+
+Add one entry per dog/person; each has its own entities and history.
+
+## Entities (for an entry named "Dog walk")
+
+| Entity | What |
+|---|---|
+| `binary_sensor.dog_walk_walk_in_progress` | On while tracking. Attributes: `started`, `source` (`auto`/`manual`), `excluded`, `excluded_reason` |
+| `sensor.dog_walk_last_walk` | Timestamp of the last walk's end; attributes `started`, `duration_minutes`, `source`, `summary` |
+| `sensor.dog_walk_last_walk_duration` | Minutes |
+| `sensor.dog_walk_walks_today`, `sensor.dog_walk_walk_time_today` | Daily counters (reset at midnight) |
+| `button.dog_walk_start_walk` / `_finish_walk` / `_cancel_walk` | Manual controls |
+| Service `walk_logbook.add_walk` | Backfill a past walk (`start`, `end`) |
+| Event `walk_logbook_walk` | Fired for every logged walk; use it in your own automations |
+
+Entries appear in the **Logbook** under the integration's name and on the sensor's history.
+
+## Dashboard
+
+Copy [`dashboard/walk-card.yaml`](dashboard/walk-card.yaml) into a card (*Edit dashboard → Add card → Manual*).
+It shows current status, last walk, today's totals, Start/Finish/Cancel and recent logbook entries.
+
+## How detection works
+
+| Step | Rule |
+|---|---|
+| **Start** | Door opened ≤ *door window* ago **and** phone off every home Wi-Fi for *departure delay* **and** phone inside the allowed zone |
+| **Exclude** | While a walk runs, a location report outside the zone — or no usable location — marks the *entire* outing excluded, even if you re-enter the zone |
+| **Finish** | Phone back on a home Wi-Fi for *return delay*; logged only if not excluded and within min/max length |
+| **Manual start** | Needs the phone inside the zone; finishes automatically on the *next* return to home Wi-Fi, or press Finish |
+
+Also: a restart never starts a walk by itself; a running walk survives restarts; a walk running
+longer than the max length is flagged and won't be logged.
+
+## Known limitations (be honest with yourself)
+
+- **Phone reports can be late.** iOS controls background updates; walks are only as accurate as the
+  Wi-Fi/location updates the Companion app sends. The Finish/Cancel buttons are the fallback.
+- No route recording — iOS background location is too sparse for short walks.
+- Backfilled walks appear in the Logbook at the time you added them (the message holds the real times).
+- Not verified yet on Android.
+
+## Development
+
+```bash
+pip install pytest && pytest tests/test_engine.py        # pure-Python detection engine, no Home Assistant needed
+pip install -r requirements_test.txt && pytest           # + Home Assistant integration tests
+```
+
+`engine.py` is the whole decision logic with no Home Assistant imports; `coordinator.py` is the
+glue; the rest are standard platforms and the config flow. Tested on Home Assistant 2026.10 and
+smoke-tested on 2026.11 (which swaps `voluptuous` for `probatio` — handled in `compat.py`).
+
+## Roadmap
+
+- Actionable notification ("Not a walk → Cancel") from the notification itself
+- Custom dashboard card
+- Weekly totals / streak sensors, per-dog distance goals
+- Blueprint for the main-door open/close logbook
+- Translations
+
+## License
+
+MIT
+
+[hacs-badge]: https://img.shields.io/badge/HACS-Custom-orange.svg
+[hacs-url]: https://hacs.xyz

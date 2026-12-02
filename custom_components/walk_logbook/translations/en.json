@@ -1,0 +1,98 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Walk Logbook",
+        "description": "Choose what Home Assistant should watch. Only the phone and its Wi-Fi sensor are required; the door sensor, zone and notification are optional but make detection much more accurate.",
+        "data": {
+          "name": "Name (e.g. Dog walk)",
+          "phone_tracker": "Phone location (device tracker or person)",
+          "ssid_sensor": "Phone Wi-Fi name sensor (Companion app 'SSID')",
+          "door_sensor": "Door sensor (walk can only start after it opens)",
+          "zone": "Allowed zone (leaving it excludes the whole outing)",
+          "notify_entity": "Notify when a walk starts automatically"
+        }
+      },
+      "details": {
+        "title": "Wi-Fi and timing",
+        "description": "A walk starts when your phone has been off these Wi-Fi networks for the departure delay, and ends when it has been back for the return delay.",
+        "data": {
+          "home_ssids": "Home Wi-Fi network names",
+          "departure_delay": "Departure delay",
+          "return_delay": "Return delay",
+          "door_window": "Door must have opened within",
+          "min_walk": "Shortest walk to log",
+          "max_walk": "Longest walk to log"
+        }
+      }
+    },
+    "error": {
+      "no_home_ssid": "Add at least one home Wi-Fi network name.",
+      "min_ge_max": "The shortest walk must be shorter than the longest walk."
+    },
+    "abort": {
+      "already_configured": "A Walk Logbook with this name already exists."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Walk Logbook entities",
+        "data": {
+          "phone_tracker": "Phone location (device tracker or person)",
+          "ssid_sensor": "Phone Wi-Fi name sensor (Companion app 'SSID')",
+          "door_sensor": "Door sensor (walk can only start after it opens)",
+          "zone": "Allowed zone (leaving it excludes the whole outing)",
+          "notify_entity": "Notify when a walk starts automatically"
+        }
+      },
+      "details": {
+        "title": "Wi-Fi and timing",
+        "data": {
+          "home_ssids": "Home Wi-Fi network names",
+          "departure_delay": "Departure delay",
+          "return_delay": "Return delay",
+          "door_window": "Door must have opened within",
+          "min_walk": "Shortest walk to log",
+          "max_walk": "Longest walk to log"
+        }
+      }
+    },
+    "error": {
+      "no_home_ssid": "Add at least one home Wi-Fi network name.",
+      "min_ge_max": "The shortest walk must be shorter than the longest walk."
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "active": { "name": "Walk in progress" }
+    },
+    "sensor": {
+      "last_walk": { "name": "Last walk" },
+      "last_walk_duration": { "name": "Last walk duration" },
+      "walks_today": { "name": "Walks today" },
+      "walk_time_today": { "name": "Walk time today" }
+    },
+    "button": {
+      "start": { "name": "Start walk" },
+      "finish": { "name": "Finish walk" },
+      "cancel": { "name": "Cancel walk" }
+    }
+  },
+  "exceptions": {
+    "already_tracking": { "message": "A walk is already in progress." },
+    "not_tracking": { "message": "No walk is in progress." },
+    "outside_zone": { "message": "Your phone is outside the allowed zone or its location is unknown, so a walk can't be started." },
+    "end_before_start": { "message": "The end time must be after the start time." }
+  },
+  "services": {
+    "add_walk": {
+      "name": "Add walk",
+      "description": "Add a past walk to the logbook and history.",
+      "fields": {
+        "start": { "name": "Start", "description": "When the walk started." },
+        "end": { "name": "End", "description": "When the walk ended." }
+      }
+    }
+  }
+}

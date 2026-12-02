@@ -1,0 +1,13 @@
+# Changelog
+
+## 0.1.0 — unreleased
+
+First packaged version, extracted from a hand-written Home Assistant package.
+
+- Automatic walk detection: door opens → phone leaves home Wi-Fi → walk starts;
+  phone returns to home Wi-Fi → walk is logged.
+- Optional allowed zone: any location report outside it discards the whole outing.
+- Start / Finish / Cancel buttons; a manually started walk still auto-finishes.
+- Logbook entries, "last walk" / "today" sensors, `add_walk` backfill service.
+- Optional notification when a walk starts automatically.
+- UI setup and options flow; state survives restarts.

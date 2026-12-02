@@ -1,0 +1,70 @@
+# Dashboard card for Walk Logbook — uses only built-in cards.
+#
+# Entity IDs below assume you named the integration "Dog walk".
+# If you used another name, replace "dog_walk" with its slug
+# (Settings > Devices & services > Walk Logbook > entities shows the exact IDs).
+type: grid
+cards:
+  - type: heading
+    heading: Dog walks
+    icon: mdi:dog-side
+  - type: markdown
+    grid_options:
+      columns: 12
+    content: >
+      {% set w = 'binary_sensor.dog_walk_walk_in_progress' %}
+      {% if is_state(w, 'on') %}
+      **Walk in progress** · {{ ((now() - as_datetime(state_attr(w, 'started'))).total_seconds() / 60) | int }} min
+      {% if state_attr(w, 'excluded') %}
+
+      ⚠️ This outing won't be logged ({{ {'left_zone': 'the phone left the allowed zone',
+      'location_unknown': 'the phone location is unknown',
+      'too_long': 'it ran too long'}[state_attr(w, 'excluded_reason')] | default('excluded') }}).
+      {% endif %}
+      {% else %}
+      Ready for your next walk.
+      {% endif %}
+
+      **Last walk**  
+      {{ state_attr('sensor.dog_walk_last_walk', 'summary') | default('No walks logged yet', true) }}
+
+      **Today:** {{ states('sensor.dog_walk_walks_today') }} walk(s),
+      {{ states('sensor.dog_walk_walk_time_today') | float(0) | round(0) | int }} min
+  - type: conditional
+    conditions:
+      - entity: binary_sensor.dog_walk_walk_in_progress
+        state: "off"
+    card:
+      type: button
+      entity: button.dog_walk_start_walk
+      name: Start walk
+      show_state: false
+      tap_action:
+        action: toggle
+  - type: conditional
+    conditions:
+      - entity: binary_sensor.dog_walk_walk_in_progress
+        state: "on"
+    card:
+      type: horizontal-stack
+      cards:
+        - type: button
+          entity: button.dog_walk_finish_walk
+          name: Finish walk
+          show_state: false
+          tap_action:
+            action: toggle
+        - type: button
+          entity: button.dog_walk_cancel_walk
+          name: Cancel
+          show_state: false
+          tap_action:
+            action: toggle
+  - type: logbook
+    title: Recent walks
+    hours_to_show: 168
+    grid_options:
+      columns: 12
+    target:
+      entity_id:
+        - binary_sensor.dog_walk_walk_in_progress

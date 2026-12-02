@@ -1,0 +1,12 @@
+{
+  "entity": {
+    "button": {
+      "start": { "default": "mdi:play" },
+      "finish": { "default": "mdi:check" },
+      "cancel": { "default": "mdi:close" }
+    }
+  },
+  "services": {
+    "add_walk": { "service": "mdi:history" }
+  }
+}
