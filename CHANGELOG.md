@@ -10,4 +10,7 @@ First packaged version, extracted from a hand-written Home Assistant package.
 - Start / Finish / Cancel buttons; a manually started walk still auto-finishes.
 - Logbook entries, "last walk" / "today" sensors, `add_walk` backfill service.
 - Optional notification when a walk starts automatically.
+- Quick-log events: pee, poop, food, water, medicine, treat — per-type button and
+  "last …" sensor (with today / 7-day counts), logbook entries, `log_event` service
+  (optionally backdated). Choose which types to enable; untick all for walks only.
 - UI setup and options flow; state survives restarts.

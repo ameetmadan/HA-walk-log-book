@@ -291,3 +291,19 @@ def test_history_is_capped():
 def test_corrupt_saved_state_falls_back_to_empty():
     assert engine.WalkEngine.load_state({"history": [{"start": "x"}]}).history == []
     assert engine.WalkEngine.load_state(None).tracking is False
+
+
+def test_pet_events_sorted_capped_and_persisted():
+    eng, _ = make()
+    eng.log_pet_event("pee", T0 + 10)
+    eng.log_pet_event("poop", T0)
+    assert [e.kind for e in eng.state.pet_events] == ["poop", "pee"]
+    restored = engine.WalkEngine.load_state(eng.dump())
+    assert [(e.ts, e.kind) for e in restored.pet_events] == [(T0, "poop"), (T0 + 10, "pee")]
+    for i in range(engine.MAX_PET_EVENTS + 5):
+        eng.log_pet_event("food", T0 + 100 + i)
+    assert len(eng.state.pet_events) == engine.MAX_PET_EVENTS
+
+
+def test_old_saved_state_without_pet_events_loads():
+    assert engine.WalkEngine.load_state({"tracking": False, "history": []}).pet_events == []

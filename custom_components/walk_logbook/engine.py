@@ -31,6 +31,7 @@ EXCLUDED_LOCATION_UNKNOWN = "location_unknown"
 EXCLUDED_TOO_LONG = "too_long"
 
 MAX_HISTORY = 200
+MAX_PET_EVENTS = 500
 
 # Wi-Fi sensor states that mean "no usable information", not "away".
 # (Android reports "<unknown ssid>" when location permission is missing.)
@@ -65,6 +66,14 @@ class Walk:
 
 
 @dataclass
+class PetEvent:
+    """A quick-logged event such as pee, poop or a meal."""
+
+    ts: float
+    kind: str
+
+
+@dataclass
 class Effect:
     """Something the Home Assistant glue should react to."""
 
@@ -94,6 +103,7 @@ class State:
     departed: float | None = None
     door_opened: float | None = None
     history: list[Walk] = field(default_factory=list)
+    pet_events: list[PetEvent] = field(default_factory=list)
 
 
 def _is_away(ssid: str | None, home: frozenset[str]) -> bool | None:
@@ -191,6 +201,15 @@ class WalkEngine:
         walk = Walk(start, end, SOURCE_BACKFILL)
         self._record(walk)
         return walk
+
+    def log_pet_event(self, kind: str, ts: float) -> PetEvent:
+        """Record a quick-log event (pee, poop, food, ...)."""
+        event = PetEvent(ts, kind)
+        events = self.state.pet_events
+        events.append(event)
+        events.sort(key=lambda e: e.ts)
+        del events[:-MAX_PET_EVENTS]
+        return event
 
     # ------------------------------------------------------------------ clock
 
@@ -305,6 +324,7 @@ class WalkEngine:
             return State()
         try:
             history = [Walk(float(w["start"]), float(w["end"]), str(w["source"])) for w in data.get("history", [])]
+            pet_events = [PetEvent(float(e["ts"]), str(e["kind"])) for e in data.get("pet_events", [])]
             return State(
                 tracking=bool(data.get("tracking")),
                 manual=bool(data.get("manual")),
@@ -313,6 +333,7 @@ class WalkEngine:
                 departed=data.get("departed"),
                 door_opened=data.get("door_opened"),
                 history=history,
+                pet_events=pet_events,
             )
         except (KeyError, TypeError, ValueError):
             return State()

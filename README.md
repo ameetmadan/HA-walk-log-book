@@ -3,7 +3,8 @@
 [![hacs][hacs-badge]][hacs-url]
 
 Automatic, zone-aware **walk logging for Home Assistant** — built for dog walks, works for any
-"I step out of the house for a bit" activity. No collar, no extra hardware, no cloud.
+"I step out of the house for a bit" activity — plus **one-tap quick logs** for pee, poop, food,
+water, medicine and treats. No collar, no extra hardware, no cloud.
 
 > *Door opens → phone drops home Wi-Fi → walk starts. Phone rejoins home Wi-Fi → walk is logged
 > with start, end and duration.* If the phone ever leaves your **allowed zone** during the outing,
@@ -44,11 +45,12 @@ GPS-only approaches fail for walks that stay inside a generous home zone; Wi-Fi 
 
 The setup has two screens.
 
-1. **Entities** — name, phone location, Wi-Fi SSID sensor, and optionally door sensor, allowed zone, notify entity.
+1. **Entities** — name (e.g. your dog's name), phone location, Wi-Fi SSID sensor, and optionally door sensor, allowed zone, notify entity.
 2. **Wi-Fi & timing** — your home Wi-Fi names (the current one is pre-filled; add guest/IoT networks too) and thresholds:
 
 | Setting | Default | Meaning |
 |---|---|---|
+| Quick-log buttons | pee, poop, food, water | Which event types get a button + "last …" sensor. Also available: medicine, treat. Untick all for walks only. |
 | Departure delay | 60 s | Phone must be off home Wi-Fi this long before a walk starts (filters Wi-Fi blips). The walk is back-dated to when Wi-Fi dropped. |
 | Return delay | 60 s | Phone must be back on home Wi-Fi this long before the walk ends. |
 | Door window | 11 min | The door must have opened within this time of the departure being confirmed. Leave the door sensor empty to disable the door requirement. |
@@ -58,24 +60,50 @@ Everything can be changed later via *Configure* on the integration.
 
 Add one entry per dog/person; each has its own entities and history.
 
-## Entities (for an entry named "Dog walk")
+## Entities (for an entry named "Dog")
 
 | Entity | What |
 |---|---|
-| `binary_sensor.dog_walk_walk_in_progress` | On while tracking. Attributes: `started`, `source` (`auto`/`manual`), `excluded`, `excluded_reason` |
-| `sensor.dog_walk_last_walk` | Timestamp of the last walk's end; attributes `started`, `duration_minutes`, `source`, `summary` |
-| `sensor.dog_walk_last_walk_duration` | Minutes |
-| `sensor.dog_walk_walks_today`, `sensor.dog_walk_walk_time_today` | Daily counters (reset at midnight) |
-| `button.dog_walk_start_walk` / `_finish_walk` / `_cancel_walk` | Manual controls |
+| `binary_sensor.dog_walk_in_progress` | On while tracking. Attributes: `started`, `source` (`auto`/`manual`), `excluded`, `excluded_reason` |
+| `sensor.dog_last_walk` | Timestamp of the last walk's end; attributes `started`, `duration_minutes`, `source`, `summary` |
+| `sensor.dog_last_walk_duration` | Minutes |
+| `sensor.dog_walks_today`, `sensor.dog_walk_time_today` | Daily counters (reset at midnight) |
+| `button.dog_start_walk` / `_finish_walk` / `_cancel_walk` | Manual controls |
+| `button.dog_log_pee`, `_poop`, `_food`, `_water`, `_medicine`, `_treat` | One-tap quick log (only the types you enabled) |
+| `sensor.dog_last_pee`, … | Timestamp of the last event of that type; attributes `today` and `last_7_days` counts |
 | Service `walk_logbook.add_walk` | Backfill a past walk (`start`, `end`) |
-| Event `walk_logbook_walk` | Fired for every logged walk; use it in your own automations |
+| Service `walk_logbook.log_event` | Log an event (`event_type`, optional `time` to backdate) — handy for voice assistants, NFC tags, automations |
+| Events `walk_logbook_walk`, `walk_logbook_event` | Fired for every logged walk / quick log; use them in your own automations |
 
 Entries appear in the **Logbook** under the integration's name and on the sensor's history.
+
+## Quick logs
+
+Pee, poop, food, water, medicine and treats are logged by hand — one tap on the button, a call to
+`walk_logbook.log_event`, or an NFC tag / voice command that triggers it. Each one lands in the
+Logbook (`Dog — Pee logged`) and updates the matching "last …" sensor, so you can build things like
+"remind me if no food was logged by 9 am":
+
+```yaml
+trigger:
+  - trigger: time
+    at: "09:00:00"
+condition:
+  - condition: numeric_state
+    entity_id: sensor.dog_last_food
+    attribute: today
+    below: 1
+action:
+  - action: notify.mobile_app_my_phone
+    data: { message: "Nobody has fed the dog yet." }
+```
+
+History keeps the latest 500 events per entry. Weight tracking and per-event notes are not included.
 
 ## Dashboard
 
 Copy [`dashboard/walk-card.yaml`](dashboard/walk-card.yaml) into a card (*Edit dashboard → Add card → Manual*).
-It shows current status, last walk, today's totals, Start/Finish/Cancel and recent logbook entries.
+It shows current status, last walk, today's totals, Start/Finish/Cancel, quick-log buttons with "today" counts and recent logbook entries. Delete the quick-log row if you disabled those buttons.
 
 ## How detection works
 
@@ -110,6 +138,7 @@ smoke-tested on 2026.11 (which swaps `voluptuous` for `probatio` — handled in 
 
 ## Roadmap
 
+- Weight tracking and event notes
 - Actionable notification ("Not a walk → Cancel") from the notification itself
 - Custom dashboard card
 - Weekly totals / streak sensors, per-dog distance goals

@@ -14,3 +14,28 @@ add_walk:
       example: "2026-12-01 17:48:00"
       selector:
         datetime:
+
+log_event:
+  target:
+    entity:
+      integration: walk_logbook
+      domain: binary_sensor
+  fields:
+    event_type:
+      required: true
+      example: pee
+      selector:
+        select:
+          translation_key: event_types
+          options:
+            - pee
+            - poop
+            - food
+            - water
+            - medicine
+            - treat
+    time:
+      required: false
+      example: "2026-12-01 08:15:00"
+      selector:
+        datetime:

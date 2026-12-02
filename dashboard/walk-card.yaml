@@ -12,7 +12,7 @@ cards:
     grid_options:
       columns: 12
     content: >
-      {% set w = 'binary_sensor.dog_walk_walk_in_progress' %}
+      {% set w = 'binary_sensor.dog_walk_in_progress' %}
       {% if is_state(w, 'on') %}
       **Walk in progress** · {{ ((now() - as_datetime(state_attr(w, 'started'))).total_seconds() / 60) | int }} min
       {% if state_attr(w, 'excluded') %}
@@ -26,40 +26,73 @@ cards:
       {% endif %}
 
       **Last walk**  
-      {{ state_attr('sensor.dog_walk_last_walk', 'summary') | default('No walks logged yet', true) }}
+      {{ state_attr('sensor.dog_last_walk', 'summary') | default('No walks logged yet', true) }}
 
-      **Today:** {{ states('sensor.dog_walk_walks_today') }} walk(s),
-      {{ states('sensor.dog_walk_walk_time_today') | float(0) | round(0) | int }} min
+      **Today:** {{ states('sensor.dog_walks_today') }} walk(s),
+      {{ states('sensor.dog_walk_time_today') | float(0) | round(0) | int }} min
   - type: conditional
     conditions:
-      - entity: binary_sensor.dog_walk_walk_in_progress
+      - entity: binary_sensor.dog_walk_in_progress
         state: "off"
     card:
       type: button
-      entity: button.dog_walk_start_walk
+      entity: button.dog_start_walk
       name: Start walk
       show_state: false
       tap_action:
         action: toggle
   - type: conditional
     conditions:
-      - entity: binary_sensor.dog_walk_walk_in_progress
+      - entity: binary_sensor.dog_walk_in_progress
         state: "on"
     card:
       type: horizontal-stack
       cards:
         - type: button
-          entity: button.dog_walk_finish_walk
+          entity: button.dog_finish_walk
           name: Finish walk
           show_state: false
           tap_action:
             action: toggle
         - type: button
-          entity: button.dog_walk_cancel_walk
+          entity: button.dog_cancel_walk
           name: Cancel
           show_state: false
           tap_action:
             action: toggle
+  # Quick-log row: keep only the types you enabled in Configure > Quick-log buttons.
+  - type: horizontal-stack
+    grid_options:
+      columns: 12
+    cards:
+      - type: button
+        entity: button.dog_log_pee
+        name: Pee
+        show_state: false
+        tap_action: { action: toggle }
+      - type: button
+        entity: button.dog_log_poop
+        name: Poop
+        show_state: false
+        tap_action: { action: toggle }
+      - type: button
+        entity: button.dog_log_food
+        name: Food
+        show_state: false
+        tap_action: { action: toggle }
+      - type: button
+        entity: button.dog_log_water
+        name: Water
+        show_state: false
+        tap_action: { action: toggle }
+  - type: markdown
+    grid_options:
+      columns: 12
+    content: >
+      Today — pee {{ state_attr('sensor.dog_last_pee', 'today') }} ·
+      poop {{ state_attr('sensor.dog_last_poop', 'today') }} ·
+      food {{ state_attr('sensor.dog_last_food', 'today') }} ·
+      water {{ state_attr('sensor.dog_last_water', 'today') }}
   - type: logbook
     title: Recent walks
     hours_to_show: 168
@@ -67,4 +100,4 @@ cards:
       columns: 12
     target:
       entity_id:
-        - binary_sensor.dog_walk_walk_in_progress
+        - binary_sensor.dog_walk_in_progress

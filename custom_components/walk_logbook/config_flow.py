@@ -29,6 +29,7 @@ from .const import (
     CONF_DEPARTURE_DELAY,
     CONF_DOOR,
     CONF_DOOR_WINDOW,
+    CONF_EVENT_TYPES,
     CONF_HOME_SSIDS,
     CONF_MAX_WALK,
     CONF_MIN_WALK,
@@ -39,6 +40,7 @@ from .const import (
     CONF_ZONE,
     DEFAULTS,
     DOMAIN,
+    EVENT_TYPES,
 )
 
 
@@ -60,7 +62,7 @@ def _opt(key: str, values: dict[str, Any]):
 def _entities_schema(values: dict[str, Any], *, with_name: bool) -> vol.Schema:
     schema: dict[Any, Any] = {}
     if with_name:
-        schema[vol.Required(CONF_NAME, default=values.get(CONF_NAME, "Dog walk"))] = TextSelector()
+        schema[vol.Required(CONF_NAME, default=values.get(CONF_NAME, "Dog"))] = TextSelector()
     schema[vol.Required(CONF_PHONE, default=values.get(CONF_PHONE, vol.UNDEFINED))] = (
         EntitySelector(EntitySelectorConfig(domain=["device_tracker", "person"]))
     )
@@ -81,6 +83,11 @@ def _details_schema(values: dict[str, Any], suggested_ssids: list[str]) -> vol.S
             vol.Required(CONF_HOME_SSIDS, default=ssids): SelectSelector(
                 SelectSelectorConfig(options=list(ssids), multiple=True, custom_value=True)
             ),
+            vol.Optional(CONF_EVENT_TYPES, default=d[CONF_EVENT_TYPES]): SelectSelector(
+                SelectSelectorConfig(
+                    options=EVENT_TYPES, multiple=True, translation_key=CONF_EVENT_TYPES
+                )
+            ),
             vol.Required(CONF_DEPARTURE_DELAY, default=d[CONF_DEPARTURE_DELAY]): _num(0, 600, "s"),
             vol.Required(CONF_RETURN_DELAY, default=d[CONF_RETURN_DELAY]): _num(0, 600, "s"),
             vol.Required(CONF_DOOR_WINDOW, default=d[CONF_DOOR_WINDOW]): _num(1, 120, "min"),
@@ -93,6 +100,9 @@ def _details_schema(values: dict[str, Any], suggested_ssids: list[str]) -> vol.S
 def _clean(data: dict[str, Any]) -> dict[str, Any]:
     """Drop blank optional values and coerce numbers selectors return as floats."""
     out = {k: v for k, v in data.items() if v not in (None, "", [])}
+    # An empty selection is meaningful here ("walks only"), so keep it.
+    if CONF_EVENT_TYPES in data:
+        out[CONF_EVENT_TYPES] = list(data[CONF_EVENT_TYPES] or [])
     for key in (CONF_DEPARTURE_DELAY, CONF_RETURN_DELAY, CONF_DOOR_WINDOW, CONF_MIN_WALK, CONF_MAX_WALK):
         if key in out:
             out[key] = int(out[key])

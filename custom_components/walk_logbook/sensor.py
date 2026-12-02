@@ -11,6 +11,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.util import dt as dt_util
 
+from .const import EVENT_ICONS
 from .coordinator import WalkConfigEntry, WalkManager
 from .entity import WalkEntity
 
@@ -28,6 +29,7 @@ async def async_setup_entry(
             LastWalkDurationSensor(m),
             WalksTodaySensor(m),
             WalkTimeTodaySensor(m),
+            *(LastEventSensor(m, kind) for kind in m.event_types),
         ]
     )
 
@@ -107,3 +109,26 @@ class WalkTimeTodaySensor(WalkEntity, SensorEntity):
     @property
     def native_value(self) -> float:
         return _minutes(sum(w.duration for w in self.manager.walks_today()))
+
+
+class LastEventSensor(WalkEntity, SensorEntity):
+    """When a quick-log event (pee, poop, ...) last happened; counts in attributes."""
+
+    _attr_device_class = SensorDeviceClass.TIMESTAMP
+
+    def __init__(self, manager: WalkManager, kind: str) -> None:
+        super().__init__(manager, f"last_{kind}")
+        self._kind = kind
+        self._attr_icon = EVENT_ICONS[kind]
+
+    @property
+    def native_value(self) -> datetime | None:
+        ts = self.manager.last_event(self._kind)
+        return dt_util.utc_from_timestamp(ts) if ts is not None else None
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        return {
+            "today": self.manager.event_count(self._kind, days=1),
+            "last_7_days": self.manager.event_count(self._kind, days=7),
+        }

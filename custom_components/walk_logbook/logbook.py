@@ -12,7 +12,7 @@ from homeassistant.components.logbook import (
 )
 from homeassistant.core import Event, HomeAssistant, callback
 
-from .const import DOMAIN, EVENT_WALK
+from .const import DOMAIN, EVENT_PET, EVENT_WALK
 
 
 @callback
@@ -20,7 +20,7 @@ def async_describe_events(
     hass: HomeAssistant,
     async_describe_event: Callable[[str, str, Callable[[Event], dict[str, Any]]], None],
 ) -> None:
-    """Register the logbook description for completed walks."""
+    """Register logbook descriptions for walks and pet events."""
 
     @callback
     def _describe(event: Event) -> dict[str, Any]:
@@ -32,3 +32,4 @@ def async_describe_events(
         }
 
     async_describe_event(DOMAIN, EVENT_WALK, _describe)
+    async_describe_event(DOMAIN, EVENT_PET, _describe)

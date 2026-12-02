@@ -12,7 +12,15 @@ from homeassistant.helpers.config_validation import datetime as cv_datetime
 from homeassistant.util import dt as dt_util
 
 from .compat import vol
-from .const import ATTR_END, ATTR_START, SERVICE_ADD_WALK
+from .const import (
+    ATTR_END,
+    ATTR_EVENT_TYPE,
+    ATTR_START,
+    ATTR_TIME,
+    EVENT_TYPES,
+    SERVICE_ADD_WALK,
+    SERVICE_LOG_EVENT,
+)
 from .coordinator import WalkConfigEntry
 from .entity import WalkEntity
 
@@ -28,6 +36,11 @@ async def async_setup_entry(
         SERVICE_ADD_WALK,
         {vol.Required(ATTR_START): cv_datetime, vol.Required(ATTR_END): cv_datetime},
         "async_add_walk",
+    )
+    entity_platform.async_get_current_platform().async_register_entity_service(
+        SERVICE_LOG_EVENT,
+        {vol.Required(ATTR_EVENT_TYPE): vol.In(EVENT_TYPES), vol.Optional(ATTR_TIME): cv_datetime},
+        "async_log_event",
     )
 
 
@@ -57,3 +70,7 @@ class WalkActiveBinarySensor(WalkEntity, BinarySensorEntity):
     async def async_add_walk(self, start, end) -> None:
         """Entity service: backfill a walk."""
         self.manager.add_walk(start, end)
+
+    async def async_log_event(self, event_type: str, time=None) -> None:
+        """Entity service: log a pet event now or at ``time``."""
+        self.manager.log_event(event_type, time)

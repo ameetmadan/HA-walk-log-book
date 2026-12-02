@@ -9,7 +9,7 @@ No existing integration, blueprint or add-on **auto-detects a dog walk from a do
 phone Wi-Fi + an allowed zone and writes it to the logbook with duration**. Existing options are
 either *manual loggers* (you tap a button), *hardware-specific* (pet door, GPS collar) or
 *presence detectors* that don't measure a duration. Walk Logbook fills that gap and is
-complementary to the manual loggers (e.g. you could still use Pawsistant for pee/poop/food).
+now also covers the basic manual events (pee, poop, food, water, medicine, treat), so Pawsistant is only needed for weight, care schedules and supplies.
 
 ## Feature map
 
@@ -32,7 +32,9 @@ Legend: ✅ yes · ➖ partly · ❌ no · ? not documented
 | Backfill past walks | ✅ `add_walk` | ✅ import/log_event | ❌ | ❌ | ❌ | ❌ |
 | UI setup (config flow) + options | ✅ | ✅ | ✅ | ❌ | ➖ blueprint inputs | ✅ |
 | Dashboard card | ➖ example YAML (built-in cards) | ✅ custom card | ❌ | ✅ button-card | ❌ | ❌ |
-| Other pet events (pee, poop, food, weight, meds) | ❌ | ✅ | ❌ | ✅ | ❌ | ➖ activity |
+| Other pet events (pee, poop, food, water, meds, treats) | ✅ one-tap + service, per-type sensors | ✅ (also weight, teeth, supplies) | ❌ | ✅ (with overdue timer) | ❌ | ➖ activity |
+| Weight, care schedules, supplies | ❌ | ✅ | ❌ | ❌ | ❌ | ➖ |
+| Overdue reminders | ➖ via automation on `sensor.*_last_*` | ➖ via Home Keeper | ❌ | ✅ built in | ❌ | ❌ |
 | Multiple dogs / people | ✅ one entry each | ✅ | ✅ | ❌ | ? | ✅ |
 | Cloud-free | ✅ | ✅ | ✅ (LAN) | ✅ | ✅ | ❌ |
 | License | MIT | MIT | MIT | none stated | ? | varies |
@@ -49,8 +51,8 @@ Legend: ✅ yes · ➖ partly · ❌ no · ? not documented
 
 ## What they have that we don't (and might borrow)
 
-- Pawsistant: other event types, weight tracking, polished custom Lovelace card, care schedules.
-- Potty logger: overdue reminders with quiet hours.
+- Pawsistant: weight tracking, care schedules/supplies, polished custom Lovelace card, edit/delete of past events.
+- Potty logger: built-in overdue countdown and reminders with quiet hours (we expose the data; reminders are your automation).
 - Collars: real GPS routes (we deliberately don't record routes — iOS background location is too
   sparse for short walks).
 

@@ -5,7 +5,7 @@
         "title": "Walk Logbook",
         "description": "Choose what Home Assistant should watch. Only the phone and its Wi-Fi sensor are required; the door sensor, zone and notification are optional but make detection much more accurate.",
         "data": {
-          "name": "Name (e.g. Dog walk)",
+          "name": "Name (e.g. Dog, or your dog's name)",
           "phone_tracker": "Phone location (device tracker or person)",
           "ssid_sensor": "Phone Wi-Fi name sensor (Companion app 'SSID')",
           "door_sensor": "Door sensor (walk can only start after it opens)",
@@ -15,14 +15,15 @@
       },
       "details": {
         "title": "Wi-Fi and timing",
-        "description": "A walk starts when your phone has been off these Wi-Fi networks for the departure delay, and ends when it has been back for the return delay.",
+        "description": "A walk starts when your phone has been off these Wi-Fi networks for the departure delay, and ends when it has been back for the return delay. Quick-log buttons add one-tap pee/poop/food/... entries to the logbook; untick all of them for walks only.",
         "data": {
           "home_ssids": "Home Wi-Fi network names",
           "departure_delay": "Departure delay",
           "return_delay": "Return delay",
           "door_window": "Door must have opened within",
           "min_walk": "Shortest walk to log",
-          "max_walk": "Longest walk to log"
+          "max_walk": "Longest walk to log",
+          "event_types": "Quick-log buttons"
         }
       }
     },
@@ -54,7 +55,8 @@
           "return_delay": "Return delay",
           "door_window": "Door must have opened within",
           "min_walk": "Shortest walk to log",
-          "max_walk": "Longest walk to log"
+          "max_walk": "Longest walk to log",
+          "event_types": "Quick-log buttons"
         }
       }
     },
@@ -65,33 +67,128 @@
   },
   "entity": {
     "binary_sensor": {
-      "active": { "name": "Walk in progress" }
+      "active": {
+        "name": "Walk in progress"
+      }
     },
     "sensor": {
-      "last_walk": { "name": "Last walk" },
-      "last_walk_duration": { "name": "Last walk duration" },
-      "walks_today": { "name": "Walks today" },
-      "walk_time_today": { "name": "Walk time today" }
+      "last_walk": {
+        "name": "Last walk"
+      },
+      "last_walk_duration": {
+        "name": "Last walk duration"
+      },
+      "walks_today": {
+        "name": "Walks today"
+      },
+      "walk_time_today": {
+        "name": "Walk time today"
+      },
+      "last_pee": {
+        "name": "Last pee"
+      },
+      "last_poop": {
+        "name": "Last poop"
+      },
+      "last_food": {
+        "name": "Last food"
+      },
+      "last_water": {
+        "name": "Last water"
+      },
+      "last_medicine": {
+        "name": "Last medicine"
+      },
+      "last_treat": {
+        "name": "Last treat"
+      }
     },
     "button": {
-      "start": { "name": "Start walk" },
-      "finish": { "name": "Finish walk" },
-      "cancel": { "name": "Cancel walk" }
+      "start": {
+        "name": "Start walk"
+      },
+      "finish": {
+        "name": "Finish walk"
+      },
+      "cancel": {
+        "name": "Cancel walk"
+      },
+      "log_pee": {
+        "name": "Log pee"
+      },
+      "log_poop": {
+        "name": "Log poop"
+      },
+      "log_food": {
+        "name": "Log food"
+      },
+      "log_water": {
+        "name": "Log water"
+      },
+      "log_medicine": {
+        "name": "Log medicine"
+      },
+      "log_treat": {
+        "name": "Log treat"
+      }
     }
   },
   "exceptions": {
-    "already_tracking": { "message": "A walk is already in progress." },
-    "not_tracking": { "message": "No walk is in progress." },
-    "outside_zone": { "message": "Your phone is outside the allowed zone or its location is unknown, so a walk can't be started." },
-    "end_before_start": { "message": "The end time must be after the start time." }
+    "already_tracking": {
+      "message": "A walk is already in progress."
+    },
+    "not_tracking": {
+      "message": "No walk is in progress."
+    },
+    "outside_zone": {
+      "message": "Your phone is outside the allowed zone or its location is unknown, so a walk can't be started."
+    },
+    "end_before_start": {
+      "message": "The end time must be after the start time."
+    },
+    "event_not_tracked": {
+      "message": "'{event_type}' is not enabled for this entry. Turn it on under Configure > Quick-log buttons."
+    }
   },
   "services": {
     "add_walk": {
       "name": "Add walk",
       "description": "Add a past walk to the logbook and history.",
       "fields": {
-        "start": { "name": "Start", "description": "When the walk started." },
-        "end": { "name": "End", "description": "When the walk ended." }
+        "start": {
+          "name": "Start",
+          "description": "When the walk started."
+        },
+        "end": {
+          "name": "End",
+          "description": "When the walk ended."
+        }
+      }
+    },
+    "log_event": {
+      "name": "Log event",
+      "description": "Log a pee, poop, food, water, medicine or treat event, now or at a given time.",
+      "fields": {
+        "event_type": {
+          "name": "Event",
+          "description": "What happened."
+        },
+        "time": {
+          "name": "Time",
+          "description": "When it happened. Leave empty for now."
+        }
+      }
+    }
+  },
+  "selector": {
+    "event_types": {
+      "options": {
+        "pee": "Pee",
+        "poop": "Poop",
+        "food": "Food",
+        "water": "Water",
+        "medicine": "Medicine",
+        "treat": "Treat"
       }
     }
   }

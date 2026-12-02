@@ -15,15 +15,15 @@ from pytest_homeassistant_custom_component.common import (
     async_fire_time_changed,
 )
 
-from custom_components.walk_logbook.const import DOMAIN, EVENT_WALK
+from custom_components.walk_logbook.const import DOMAIN, EVENT_PET, EVENT_WALK
 
 PHONE = "device_tracker.phone"
 SSID = "sensor.phone_ssid"
 DOOR = "binary_sensor.front_door"
-ZONE = "zone.dog_walk_zone"
+ZONE = "zone.dog_zone"
 
 ENTRY = {
-    "name": "Dog walk",
+    "name": "Dog",
     "phone_tracker": PHONE,
     "ssid_sensor": SSID,
     "door_sensor": DOOR,
@@ -39,7 +39,7 @@ async def _setup(hass: HomeAssistant, data=None) -> MockConfigEntry:
     hass.states.async_set(PHONE, "home", IN_ZONE)
     hass.states.async_set(SSID, "HomeNet")
     hass.states.async_set(DOOR, "off")
-    entry = MockConfigEntry(domain=DOMAIN, data=data or ENTRY, title="Dog walk", unique_id="dog_walk")
+    entry = MockConfigEntry(domain=DOMAIN, data=data or ENTRY, title="Dog", unique_id="dog")
     entry.add_to_hass(hass)
     await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
@@ -62,15 +62,15 @@ async def _leave(hass: HomeAssistant, freezer) -> None:
 
 
 def _active(hass):
-    return hass.states.get("binary_sensor.dog_walk_walk_in_progress")
+    return hass.states.get("binary_sensor.dog_walk_in_progress")
 
 
 async def test_entities_created(hass: HomeAssistant) -> None:
     await _setup(hass)
     assert _active(hass).state == "off"
-    assert hass.states.get("sensor.dog_walk_walks_today").state == "0"
+    assert hass.states.get("sensor.dog_walks_today").state == "0"
     for b in ("start_walk", "finish_walk", "cancel_walk"):
-        assert hass.states.get(f"button.dog_walk_{b}") is not None
+        assert hass.states.get(f"button.dog_{b}") is not None
 
 
 async def test_auto_walk_end_to_end(hass: HomeAssistant, freezer) -> None:
@@ -90,9 +90,9 @@ async def test_auto_walk_end_to_end(hass: HomeAssistant, freezer) -> None:
     assert len(events) == 1
     assert events[0].data["duration_minutes"] in (21, 22)
     assert events[0].data["source"] == "auto"
-    assert events[0].data["entity_id"] == "binary_sensor.dog_walk_walk_in_progress"
-    assert hass.states.get("sensor.dog_walk_walks_today").state == "1"
-    last = hass.states.get("sensor.dog_walk_last_walk")
+    assert events[0].data["entity_id"] == "binary_sensor.dog_walk_in_progress"
+    assert hass.states.get("sensor.dog_walks_today").state == "1"
+    last = hass.states.get("sensor.dog_last_walk")
     assert last.attributes["source"] == "auto"
 
 
@@ -131,22 +131,22 @@ async def test_manual_start_finish_and_errors(hass: HomeAssistant, freezer) -> N
 
     with pytest.raises(ServiceValidationError):
         await hass.services.async_call(
-            "button", "press", {"entity_id": "button.dog_walk_finish_walk"}, blocking=True
+            "button", "press", {"entity_id": "button.dog_finish_walk"}, blocking=True
         )
 
     await hass.services.async_call(
-        "button", "press", {"entity_id": "button.dog_walk_start_walk"}, blocking=True
+        "button", "press", {"entity_id": "button.dog_start_walk"}, blocking=True
     )
     assert _active(hass).state == "on"
     assert _active(hass).attributes["source"] == "manual"
     with pytest.raises(ServiceValidationError):
         await hass.services.async_call(
-            "button", "press", {"entity_id": "button.dog_walk_start_walk"}, blocking=True
+            "button", "press", {"entity_id": "button.dog_start_walk"}, blocking=True
         )
 
     await _advance(hass, freezer, 900)
     await hass.services.async_call(
-        "button", "press", {"entity_id": "button.dog_walk_finish_walk"}, blocking=True
+        "button", "press", {"entity_id": "button.dog_finish_walk"}, blocking=True
     )
     assert _active(hass).state == "off"
     assert len(events) == 1 and events[0].data["source"] == "manual"
@@ -156,10 +156,10 @@ async def test_cancel_logs_nothing(hass: HomeAssistant) -> None:
     await _setup(hass)
     events = async_capture_events(hass, EVENT_WALK)
     await hass.services.async_call(
-        "button", "press", {"entity_id": "button.dog_walk_start_walk"}, blocking=True
+        "button", "press", {"entity_id": "button.dog_start_walk"}, blocking=True
     )
     await hass.services.async_call(
-        "button", "press", {"entity_id": "button.dog_walk_cancel_walk"}, blocking=True
+        "button", "press", {"entity_id": "button.dog_cancel_walk"}, blocking=True
     )
     assert _active(hass).state == "off" and events == []
 
@@ -172,22 +172,22 @@ async def test_add_walk_service(hass: HomeAssistant) -> None:
         DOMAIN,
         "add_walk",
         {
-            "entity_id": "binary_sensor.dog_walk_walk_in_progress",
+            "entity_id": "binary_sensor.dog_walk_in_progress",
             "start": (now - timedelta(minutes=50)).isoformat(),
             "end": (now - timedelta(minutes=20)).isoformat(),
         },
         blocking=True,
     )
     assert len(events) == 1 and events[0].data["source"] == "backfill"
-    assert hass.states.get("sensor.dog_walk_walks_today").state == "1"
-    assert float(hass.states.get("sensor.dog_walk_walk_time_today").state) == 30.0
+    assert hass.states.get("sensor.dog_walks_today").state == "1"
+    assert float(hass.states.get("sensor.dog_walk_time_today").state) == 30.0
 
     with pytest.raises(ServiceValidationError):
         await hass.services.async_call(
             DOMAIN,
             "add_walk",
             {
-                "entity_id": "binary_sensor.dog_walk_walk_in_progress",
+                "entity_id": "binary_sensor.dog_walk_in_progress",
                 "start": now.isoformat(),
                 "end": (now - timedelta(minutes=1)).isoformat(),
             },
@@ -219,12 +219,16 @@ async def test_logbook_describes_walk(hass: HomeAssistant) -> None:
     entry = describe(
         Event(
             EVENT_WALK,
-            {"name": "Dog walk", "message": "02 Dec 17:10–17:34 · 24 min", "entity_id": "binary_sensor.x"},
+            {"name": "Dog", "message": "02 Dec 17:10–17:34 · 24 min", "entity_id": "binary_sensor.x"},
         )
     )
-    assert entry["name"] == "Dog walk"
+    assert entry["name"] == "Dog"
     assert entry["message"] == "02 Dec 17:10–17:34 · 24 min"
     assert entry["entity_id"] == "binary_sensor.x"
+    pet = registered[(DOMAIN, EVENT_PET)](
+        Event(EVENT_PET, {"name": "Dog", "message": "Pee logged", "entity_id": "binary_sensor.x"})
+    )
+    assert pet["message"] == "Pee logged"
 
 
 async def test_config_flow_creates_entry(hass: HomeAssistant) -> None:
@@ -235,7 +239,7 @@ async def test_config_flow_creates_entry(hass: HomeAssistant) -> None:
 
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"],
-        {"name": "Dog walk", "phone_tracker": PHONE, "ssid_sensor": SSID},
+        {"name": "Dog", "phone_tracker": PHONE, "ssid_sensor": SSID},
     )
     assert result["step_id"] == "details"
 
@@ -255,7 +259,7 @@ async def test_config_flow_creates_entry(hass: HomeAssistant) -> None:
         },
     )
     assert result["type"] is FlowResultType.CREATE_ENTRY
-    assert result["title"] == "Dog walk"
+    assert result["title"] == "Dog"
     assert result["data"]["home_ssids"] == ["HomeNet"]
     assert isinstance(result["data"]["departure_delay"], int)
     assert "door_sensor" not in result["data"]  # blank optionals are dropped
@@ -264,7 +268,7 @@ async def test_config_flow_creates_entry(hass: HomeAssistant) -> None:
 async def test_config_flow_rejects_empty_ssid_and_duplicates(hass: HomeAssistant) -> None:
     result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
     result = await hass.config_entries.flow.async_configure(
-        result["flow_id"], {"name": "Dog walk", "phone_tracker": PHONE, "ssid_sensor": SSID}
+        result["flow_id"], {"name": "Dog", "phone_tracker": PHONE, "ssid_sensor": SSID}
     )
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"],
@@ -279,9 +283,127 @@ async def test_config_flow_rejects_empty_ssid_and_duplicates(hass: HomeAssistant
     )
     assert result["errors"] == {"home_ssids": "no_home_ssid"}
 
-    MockConfigEntry(domain=DOMAIN, data=ENTRY, unique_id="dog_walk").add_to_hass(hass)
+    MockConfigEntry(domain=DOMAIN, data=ENTRY, unique_id="dog").add_to_hass(hass)
     again = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
     again = await hass.config_entries.flow.async_configure(
-        again["flow_id"], {"name": "Dog walk", "phone_tracker": PHONE, "ssid_sensor": SSID}
+        again["flow_id"], {"name": "Dog", "phone_tracker": PHONE, "ssid_sensor": SSID}
     )
     assert again["type"] is FlowResultType.ABORT
+
+
+# --------------------------------------------------------------- pet events
+
+
+async def test_event_entities_follow_default_selection(hass: HomeAssistant) -> None:
+    await _setup(hass)
+    for kind in ("pee", "poop", "food", "water"):
+        assert hass.states.get(f"button.dog_log_{kind}") is not None
+        assert hass.states.get(f"sensor.dog_last_{kind}") is not None
+    assert hass.states.get("button.dog_log_medicine") is None  # not a default
+
+
+async def test_log_event_button_updates_sensor_and_logbook(hass: HomeAssistant) -> None:
+    await _setup(hass)
+    events = async_capture_events(hass, EVENT_PET)
+    assert hass.states.get("sensor.dog_last_pee").state == "unknown"
+
+    for _ in range(2):
+        await hass.services.async_call(
+            "button", "press", {"entity_id": "button.dog_log_pee"}, blocking=True
+        )
+    await hass.services.async_call(
+        "button", "press", {"entity_id": "button.dog_log_poop"}, blocking=True
+    )
+    await hass.async_block_till_done()
+
+    assert len(events) == 3
+    assert events[0].data["event_type"] == "pee"
+    assert events[0].data["message"] == "Pee logged"
+    assert events[0].data["entity_id"] == "binary_sensor.dog_walk_in_progress"
+    pee = hass.states.get("sensor.dog_last_pee")
+    assert pee.state != "unknown"
+    assert pee.attributes["today"] == 2 and pee.attributes["last_7_days"] == 2
+    assert hass.states.get("sensor.dog_last_poop").attributes["today"] == 1
+    assert hass.states.get("sensor.dog_last_food").state == "unknown"
+
+
+async def test_log_event_service_backdated_naive_time_uses_ha_timezone(hass: HomeAssistant) -> None:
+    await _setup(hass)
+    events = async_capture_events(hass, EVENT_PET)
+    yesterday = (dt_util.now() - timedelta(days=1)).replace(hour=8, minute=15, second=0, microsecond=0)
+    await hass.services.async_call(
+        DOMAIN,
+        "log_event",
+        {
+            "entity_id": "binary_sensor.dog_walk_in_progress",
+            "event_type": "food",
+            "time": yesterday.strftime("%Y-%m-%d %H:%M:%S"),  # naive
+        },
+        blocking=True,
+    )
+    assert events[0].data["time"].startswith(yesterday.strftime("%Y-%m-%dT08:15"))
+    assert "at " in events[0].data["message"]
+    food = hass.states.get("sensor.dog_last_food")
+    assert food.attributes["today"] == 0 and food.attributes["last_7_days"] == 1
+
+
+async def test_log_event_rejects_disabled_type(hass: HomeAssistant) -> None:
+    await _setup(hass)
+    with pytest.raises(ServiceValidationError):
+        await hass.services.async_call(
+            DOMAIN,
+            "log_event",
+            {"entity_id": "binary_sensor.dog_walk_in_progress", "event_type": "medicine"},
+            blocking=True,
+        )
+
+
+async def test_walks_only_when_no_event_types(hass: HomeAssistant) -> None:
+    await _setup(hass, {**ENTRY, "event_types": []})
+    assert hass.states.get("button.dog_log_pee") is None
+    assert hass.states.get("button.dog_start_walk") is not None
+
+
+async def test_event_history_survives_reload(hass: HomeAssistant) -> None:
+    entry = await _setup(hass)
+    await hass.services.async_call(
+        "button", "press", {"entity_id": "button.dog_log_water"}, blocking=True
+    )
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+    assert hass.states.get("sensor.dog_last_water").state != "unknown"
+    assert hass.states.get("sensor.dog_last_water").attributes["today"] == 1
+
+
+async def test_disabling_a_type_removes_its_entities(hass: HomeAssistant) -> None:
+    from homeassistant.helpers import entity_registry as er
+
+    entry = await _setup(hass)
+    reg = er.async_get(hass)
+    assert reg.async_get("button.dog_log_water") is not None
+    hass.config_entries.async_update_entry(
+        entry, options={"event_types": ["pee", "poop", "food"]}
+    )
+    await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+    assert reg.async_get("button.dog_log_water") is None
+    assert reg.async_get("sensor.dog_last_water") is None
+    assert reg.async_get("button.dog_log_pee") is not None
+
+
+async def test_add_walk_naive_time_uses_ha_timezone(hass: HomeAssistant) -> None:
+    await _setup(hass)
+    events = async_capture_events(hass, EVENT_WALK)
+    today = dt_util.now().replace(hour=7, minute=0, second=0, microsecond=0)
+    await hass.services.async_call(
+        DOMAIN,
+        "add_walk",
+        {
+            "entity_id": "binary_sensor.dog_walk_in_progress",
+            "start": today.strftime("%Y-%m-%d %H:%M:%S"),
+            "end": (today + timedelta(minutes=30)).strftime("%Y-%m-%d %H:%M:%S"),
+        },
+        blocking=True,
+    )
+    assert events[0].data["start"].startswith(today.strftime("%Y-%m-%dT07:00"))
+    assert events[0].data["duration_minutes"] == 30

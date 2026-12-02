@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable
-from datetime import datetime
+from datetime import datetime, timedelta
 import logging
 from typing import Any
 
@@ -24,6 +24,7 @@ from .const import (
     CONF_DEPARTURE_DELAY,
     CONF_DOOR,
     CONF_DOOR_WINDOW,
+    CONF_EVENT_TYPES,
     CONF_HOME_SSIDS,
     CONF_MAX_WALK,
     CONF_MIN_WALK,
@@ -34,6 +35,7 @@ from .const import (
     CONF_ZONE,
     DEFAULTS,
     DOMAIN,
+    EVENT_PET,
     EVENT_WALK,
 )
 from .engine import (
@@ -55,6 +57,11 @@ type WalkConfigEntry = ConfigEntry[WalkManager]
 
 def _local(ts: float) -> datetime:
     return dt_util.as_local(dt_util.utc_from_timestamp(ts))
+
+
+def _to_ts(value: datetime) -> float:
+    """POSIX timestamp; a naive datetime is read in Home Assistant's time zone."""
+    return dt_util.as_utc(value).timestamp()
 
 
 class WalkManager:
@@ -283,9 +290,53 @@ class WalkManager:
     @callback
     def add_walk(self, start: datetime, end: datetime) -> None:
         """Backfill a walk."""
-        walk = self._guard(lambda: self.engine.add_walk(start.timestamp(), end.timestamp()))
+        walk = self._guard(lambda: self.engine.add_walk(_to_ts(start), _to_ts(end)))
         self._log(walk)
         self._process([])
+
+    @property
+    def event_types(self) -> list[str]:
+        """Quick-log event types enabled for this entry."""
+        return list(self.conf.get(CONF_EVENT_TYPES, []))
+
+    @callback
+    def log_event(self, kind: str, when: datetime | None = None) -> None:
+        """Quick-log a pet event (pee, poop, food, ...), now or at ``when``."""
+        if kind not in self.event_types:
+            raise ServiceValidationError(
+                translation_domain=DOMAIN,
+                translation_key="event_not_tracked",
+                translation_placeholders={"event_type": kind},
+            )
+        ts = _to_ts(when) if when else self._now()
+        self.engine.log_pet_event(kind, ts)
+        label = kind.capitalize()
+        suffix = f" at {_local(ts):%d %b %H:%M}" if when else ""
+        self.hass.bus.async_fire(
+            EVENT_PET,
+            {
+                "name": self.entry.title,
+                "message": f"{label} logged{suffix}",
+                "entity_id": self._status_entity_id(),
+                "event_type": kind,
+                "time": _local(ts).isoformat(),
+            },
+        )
+        self._process([])
+
+    def last_event(self, kind: str) -> float | None:
+        """Timestamp of the most recent event of this kind."""
+        for e in reversed(self.engine.state.pet_events):
+            if e.kind == kind:
+                return e.ts
+        return None
+
+    def event_count(self, kind: str, *, days: int = 1) -> int:
+        """How many events of this kind in the last ``days`` calendar days (1 = today)."""
+        cutoff = dt_util.start_of_local_day() - timedelta(days=days - 1)
+        return sum(
+            1 for e in self.engine.state.pet_events if e.kind == kind and _local(e.ts) >= cutoff
+        )
 
     # ------------------------------------------------------- derived values
 
