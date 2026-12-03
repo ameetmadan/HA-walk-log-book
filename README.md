@@ -171,3 +171,22 @@ MIT
 
 [hacs-badge]: https://img.shields.io/badge/HACS-Custom-orange.svg
 [hacs-url]: https://hacs.xyz
+
+## Undo a logged walk
+
+Press **Delete last walk** on the integration's device page (or use
+`button.press` targeting that button). This removes the saved walk with the
+latest start time, including manually added and automatically completed walks.
+Repeated presses remove earlier walks. An empty history reports an error.
+
+Last walk, last walk duration, walks today and walk time today immediately
+recalculate from the remaining history; with no walks left the last-walk sensors
+become unknown and today's totals become zero. The change survives restarts.
+An in-progress walk and quick logs are unaffected.
+
+Deletion fires `walk_logbook_walk_deleted` with `name`, `entity_id`, `message`,
+`start`, `end`, `duration_minutes` and `source`, and adds a “Walk removed” logbook
+entry. It does not fire the completed-walk event. Recorder history and original
+logbook entries remain: deletion corrects the integration's current state, not
+Home Assistant's historical records. Only the retained history (up to 200 walks)
+is available; older evicted walks cannot be restored by deleting newer ones.

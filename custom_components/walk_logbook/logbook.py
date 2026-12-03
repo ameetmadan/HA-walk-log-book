@@ -12,7 +12,7 @@ from homeassistant.components.logbook import (
 )
 from homeassistant.core import Event, HomeAssistant, callback
 
-from .const import DOMAIN, EVENT_PET, EVENT_WALK
+from .const import DOMAIN, EVENT_PET, EVENT_WALK, EVENT_WALK_DELETED
 
 
 @callback
@@ -33,3 +33,4 @@ def async_describe_events(
 
     async_describe_event(DOMAIN, EVENT_WALK, _describe)
     async_describe_event(DOMAIN, EVENT_PET, _describe)
+    async_describe_event(DOMAIN, EVENT_WALK_DELETED, _describe)

@@ -23,6 +23,7 @@ async def async_setup_entry(
             WalkButton(m, "start"),
             WalkButton(m, "finish"),
             WalkButton(m, "cancel"),
+            WalkButton(m, "delete_last_walk"),
             *(LogEventButton(m, kind) for kind in m.event_types),
         ]
     )

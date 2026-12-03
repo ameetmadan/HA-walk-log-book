@@ -202,6 +202,12 @@ class WalkEngine:
         self._record(walk)
         return walk
 
+    def delete_last_walk(self) -> Walk:
+        """Remove the completed walk with the latest start time."""
+        if not self.state.history:
+            raise WalkError("no_walks")
+        return self.state.history.pop()
+
     def log_pet_event(self, kind: str, ts: float) -> PetEvent:
         """Record a quick-log event (pee, poop, food, ...)."""
         event = PetEvent(ts, kind)

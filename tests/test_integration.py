@@ -483,3 +483,30 @@ async def test_restart_with_missing_phone_entity_keeps_walk_valid(hass: HomeAssi
     await hass.async_block_till_done()
     await _advance(hass, freezer, 61)
     assert len(events) == 1
+
+
+async def test_delete_last_walk_button(hass: HomeAssistant, freezer) -> None:
+    freezer.move_to("2026-01-15 12:00:00+00:00")
+    entry = await _setup(hass)
+    manager = entry.runtime_data
+    now = dt_util.now()
+    manager.add_walk(now - timedelta(minutes=60), now - timedelta(minutes=40))
+    manager.add_walk(now - timedelta(minutes=30), now - timedelta(minutes=20))
+    deleted = async_capture_events(hass, "walk_logbook_walk_deleted")
+    completed = async_capture_events(hass, EVENT_WALK)
+    for remaining, duration in [(1, "20.0"), (0, "unknown")]:
+        await hass.services.async_call(
+            "button", "press", {"entity_id": "button.dog_delete_last_walk"}, blocking=True
+        )
+        await hass.async_block_till_done()
+        assert len(manager.engine.state.history) == remaining
+        assert hass.states.get("sensor.dog_last_walk_duration").state == duration
+    assert hass.states.get("sensor.dog_last_walk").state == "unknown"
+    assert hass.states.get("sensor.dog_walks_today").state == "0"
+    assert float(hass.states.get("sensor.dog_walk_time_today").state) == 0
+    assert len(deleted) == 2
+    assert not completed
+    with pytest.raises(ServiceValidationError):
+        await hass.services.async_call(
+            "button", "press", {"entity_id": "button.dog_delete_last_walk"}, blocking=True
+        )
