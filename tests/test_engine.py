@@ -377,3 +377,19 @@ def test_pet_events_sorted_capped_and_persisted():
 
 def test_old_saved_state_without_pet_events_loads():
     assert engine.WalkEngine.load_state({"tracking": False, "history": []}).pet_events == []
+
+def test_delete_last_walk_preserves_active_walk_and_persists():
+    eng, _ = make()
+    latest = eng.add_walk(T0 + 100, T0 + 200)
+    earlier = eng.add_walk(T0, T0 + 60)
+    event = eng.log_pet_event("pee", T0)
+    eng.start_manual(T0 + 300)
+    assert eng.delete_last_walk() == latest
+    restored = engine.WalkEngine.load_state(eng.dump())
+    assert restored.history == [earlier]
+    assert restored.tracking
+    assert restored.departed == T0 + 300
+    assert restored.pet_events == [event]
+    assert eng.delete_last_walk() == earlier
+    with pytest.raises(engine.WalkError, match="no_walks"):
+        eng.delete_last_walk()

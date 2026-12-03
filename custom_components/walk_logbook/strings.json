@@ -130,6 +130,9 @@
       },
       "log_treat": {
         "name": "Log treat"
+      },
+      "delete_last_walk": {
+        "name": "Delete last walk"
       }
     }
   },
@@ -148,6 +151,9 @@
     },
     "event_not_tracked": {
       "message": "The event type {event_type} is not enabled for this entry. Turn it on under Configure > Quick-log buttons."
+    },
+    "no_walks": {
+      "message": "There are no saved walks to delete."
     }
   },
   "services": {

@@ -47,3 +47,5 @@ ATTR_EVENT_TYPE = "event_type"
 ATTR_TIME = "time"
 ATTR_START = "start"
 ATTR_END = "end"
+
+EVENT_WALK_DELETED = "walk_logbook_walk_deleted"

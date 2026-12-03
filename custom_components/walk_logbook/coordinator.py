@@ -37,6 +37,7 @@ from .const import (
     DOMAIN,
     EVENT_PET,
     EVENT_WALK,
+    EVENT_WALK_DELETED,
 )
 from .engine import (
     SOURCE_AUTO,
@@ -301,6 +302,24 @@ class WalkManager:
         walk = self._guard(lambda: self.engine.add_walk(_to_ts(start), _to_ts(end)))
         self._log(walk)
         self._process([])
+
+    @callback
+    def delete_last_walk(self) -> None:
+        """Undo the latest completed walk without changing active tracking."""
+        walk = self._guard(self.engine.delete_last_walk)
+        self._process([])
+        self.hass.bus.async_fire(
+            EVENT_WALK_DELETED,
+            {
+                "name": self.entry.title,
+                "message": f"Walk removed: {_local(walk.start):%d %b %H:%M}",
+                "entity_id": self._status_entity_id(),
+                "start": _local(walk.start).isoformat(),
+                "end": _local(walk.end).isoformat(),
+                "duration_minutes": round(walk.duration / 60),
+                "source": walk.source,
+            },
+        )
 
     @property
     def event_types(self) -> list[str]:
