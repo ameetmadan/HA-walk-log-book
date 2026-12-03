@@ -10,7 +10,7 @@
           "ssid_sensor": "Phone Wi-Fi name sensor (Companion app 'SSID')",
           "door_sensor": "Door sensor (walk can only start after it opens)",
           "zone": "Allowed zone (leaving it excludes the whole outing)",
-          "notify_entity": "Notify when a walk starts automatically"
+          "notify_entity": "Notify when a walk starts or ends automatically"
         }
       },
       "details": {
@@ -44,7 +44,7 @@
           "ssid_sensor": "Phone Wi-Fi name sensor (Companion app 'SSID')",
           "door_sensor": "Door sensor (walk can only start after it opens)",
           "zone": "Allowed zone (leaving it excludes the whole outing)",
-          "notify_entity": "Notify when a walk starts automatically"
+          "notify_entity": "Notify when a walk starts or ends automatically"
         }
       },
       "details": {

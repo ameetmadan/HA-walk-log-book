@@ -175,6 +175,8 @@ class WalkManager:
         for effect in effects:
             if effect.kind == "completed" and effect.walk:
                 self._log(effect.walk)
+                if effect.automatic:
+                    self._send_end_notification(effect.walk)
             elif effect.kind == "started" and effect.source == SOURCE_AUTO:
                 self._send_start_notification(effect.start or self._now())
         self._reschedule()
@@ -225,18 +227,24 @@ class WalkManager:
         )
 
     def _send_start_notification(self, start: float) -> None:
+        self._send_notification(
+            f"{self.entry.title} started",
+            f"Started tracking at {_local(start):%H:%M}. If this isn't a walk, press Cancel.",
+        )
+
+    def _send_end_notification(self, walk: Walk) -> None:
+        start, end = _local(walk.start), _local(walk.end)
+        self._send_notification(
+            f"{self.entry.title} finished",
+            f"Walk logged: {start:%H:%M}–{end:%H:%M} · {round(walk.duration / 60)} min.",
+        )
+
+    def _send_notification(self, title: str, message: str) -> None:
         target = self.conf.get(CONF_NOTIFY)
         if not target:
             return
         self.entry.async_create_background_task(
-            self.hass,
-            self._async_notify(
-                target,
-                f"{self.entry.title} started",
-                f"Started tracking at {_local(start):%H:%M}. "
-                "If this isn't a walk, press Cancel.",
-            ),
-            f"{DOMAIN}_notify",
+            self.hass, self._async_notify(target, title, message), f"{DOMAIN}_notify"
         )
 
     async def _async_notify(self, target: str, title: str, message: str) -> None:

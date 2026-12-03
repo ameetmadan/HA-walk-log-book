@@ -13,6 +13,7 @@ from pytest_homeassistant_custom_component.common import (
     MockConfigEntry,
     async_capture_events,
     async_fire_time_changed,
+    async_mock_service,
 )
 
 from custom_components.walk_logbook.const import DOMAIN, EVENT_PET, EVENT_WALK
@@ -94,6 +95,59 @@ async def test_auto_walk_end_to_end(hass: HomeAssistant, freezer) -> None:
     assert hass.states.get("sensor.dog_walks_today").state == "1"
     last = hass.states.get("sensor.dog_last_walk")
     assert last.attributes["source"] == "auto"
+
+
+async def test_notifications_on_auto_start_and_auto_end(hass: HomeAssistant, freezer) -> None:
+    calls = async_mock_service(hass, "notify", "send_message")
+    await _setup(hass, {**ENTRY, "notify_entity": "notify.phone"})
+
+    await _leave(hass, freezer)
+    assert [c.data["title"] for c in calls] == ["Dog started"]
+
+    await _advance(hass, freezer, 20 * 60)
+    hass.states.async_set(SSID, "HomeNet")
+    await hass.async_block_till_done()
+    await _advance(hass, freezer, 61)
+
+    assert [c.data["title"] for c in calls] == ["Dog started", "Dog finished"]
+    assert calls[1].data["entity_id"] == "notify.phone"
+    assert "Walk logged" in calls[1].data["message"]
+    assert "min" in calls[1].data["message"]
+
+
+async def test_manual_finish_and_discarded_walks_do_not_notify(hass: HomeAssistant, freezer) -> None:
+    calls = async_mock_service(hass, "notify", "send_message")
+    await _setup(hass, {**ENTRY, "notify_entity": "notify.phone"})
+
+    # Manual start + manual finish: the user pressed the buttons, nothing to announce.
+    for button in ("start_walk", "finish_walk"):
+        await hass.services.async_call(
+            "button", "press", {"entity_id": f"button.dog_{button}"}, blocking=True
+        )
+    assert calls == []
+
+    # Walk that leaves the zone is discarded on return: nothing is logged, nothing is sent.
+    await _leave(hass, freezer)
+    calls.clear()
+    hass.states.async_set(PHONE, "not_home", OUT_OF_ZONE)
+    await hass.async_block_till_done()
+    hass.states.async_set(PHONE, "home", IN_ZONE)
+    await _advance(hass, freezer, 600)
+    hass.states.async_set(SSID, "HomeNet")
+    await hass.async_block_till_done()
+    await _advance(hass, freezer, 61)
+    assert calls == []
+
+
+async def test_no_notify_entity_means_no_notifications(hass: HomeAssistant, freezer) -> None:
+    calls = async_mock_service(hass, "notify", "send_message")
+    await _setup(hass)
+    await _leave(hass, freezer)
+    await _advance(hass, freezer, 20 * 60)
+    hass.states.async_set(SSID, "HomeNet")
+    await hass.async_block_till_done()
+    await _advance(hass, freezer, 61)
+    assert calls == []
 
 
 async def test_leaving_zone_discards_walk(hass: HomeAssistant, freezer) -> None:

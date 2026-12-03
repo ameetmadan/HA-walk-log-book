@@ -61,6 +61,7 @@ def test_full_auto_walk_is_logged():
     assert kinds(effects) == ["completed"]
     assert effects[0].walk.duration == 25 * 60
     assert effects[0].walk.source == "auto"
+    assert effects[0].automatic is True
     assert eng.state.tracking is False
     assert len(eng.state.history) == 1
 
@@ -271,6 +272,7 @@ def test_manual_finish_logs_any_duration_unless_excluded():
     eng.start_manual(T0)
     out = eng.finish_manual(T0 + 30)
     assert kinds(out) == ["completed"] and out[0].walk.duration == 30
+    assert out[0].automatic is False  # a button press is not an automatic end
     eng.start_manual(T0 + 1000)
     zone.value = False
     out = eng.finish_manual(T0 + 1500)

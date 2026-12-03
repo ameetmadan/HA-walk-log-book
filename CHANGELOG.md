@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- The optional notification is now also sent when a walk ends automatically
+  (phone back on home Wi-Fi) and is logged. Manual Finish/Cancel do not notify.
+
 ## 0.1.0 — 2026-12-02
 
 First packaged version, extracted from a hand-written Home Assistant package.
