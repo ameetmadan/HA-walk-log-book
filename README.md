@@ -59,7 +59,7 @@ GPS-only approaches fail for walks that stay inside a generous home zone; Wi-Fi 
 | Phone **location** entity | `device_tracker.*` or `person.*` |
 | *(recommended)* a door sensor | any `binary_sensor` that turns `on` when the door opens |
 | *(recommended)* a zone | a Home Assistant zone that covers everywhere your walks can go |
-| *(optional)* a notify entity | e.g. `notify.<your_phone>`, to be told when a walk starts automatically |
+| *(optional)* a notify entity | e.g. `notify.<your_phone>`, to be told when a walk starts or ends automatically |
 
 ## Configure
 

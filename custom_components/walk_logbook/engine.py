@@ -81,6 +81,7 @@ class Effect:
     start: float | None = None
     source: str | None = None
     reason: str | None = None
+    automatic: bool = False  # "completed" only: ended by Wi-Fi return, not a button press
 
 
 class WalkError(Exception):
@@ -250,7 +251,7 @@ class WalkEngine:
             walk = Walk(start, end, SOURCE_MANUAL if s.manual else SOURCE_AUTO)
             if not s.excluded and cfg.min_duration <= walk.duration <= cfg.max_duration:
                 self._record(walk)
-                effects.append(Effect("completed", walk=walk))
+                effects.append(Effect("completed", walk=walk, automatic=True))
             else:
                 reason = s.excluded_reason or (
                     "too_short" if walk.duration < cfg.min_duration else EXCLUDED_TOO_LONG
