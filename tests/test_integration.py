@@ -412,6 +412,58 @@ async def test_config_flow_rejects_empty_ssid_and_duplicates(hass: HomeAssistant
     assert again["type"] is FlowResultType.ABORT
 
 
+@pytest.mark.parametrize("min_walk,max_walk", [(10, 10), (20, 10)], ids=["equal", "reversed"])
+@pytest.mark.parametrize("options_flow", [False, True], ids=["config", "options"])
+async def test_flow_rejects_invalid_walk_bounds(
+    hass: HomeAssistant, min_walk: int, max_walk: int, options_flow: bool
+) -> None:
+    """Rejected bounds leave storage unchanged and can be corrected in the same flow."""
+    entities = {"phone_tracker": PHONE, "ssid_sensor": SSID}
+    original_options = {"min_walk": 3, "max_walk": 120}
+    if options_flow:
+        entry = MockConfigEntry(
+            domain=DOMAIN, data=ENTRY, options=original_options, title="Dog", unique_id="dog"
+        )
+        entry.add_to_hass(hass)
+        manager = hass.config_entries.options
+        result = await manager.async_init(entry.entry_id)
+    else:
+        manager = hass.config_entries.flow
+        result = await manager.async_init(DOMAIN, context={"source": "user"})
+        entities["name"] = "Dog"
+
+    flow_id = result["flow_id"]
+    result = await manager.async_configure(flow_id, entities)
+    assert result["step_id"] == "details"
+    details = {
+        "home_ssids": ["HomeNet"],
+        "departure_delay": 60,
+        "return_delay": 60,
+        "door_window": 11,
+        "min_walk": min_walk,
+        "max_walk": max_walk,
+    }
+    result = await manager.async_configure(flow_id, details)
+    assert result["type"] is FlowResultType.FORM
+    assert result["step_id"] == "details"
+    assert result["errors"] == {"min_walk": "min_ge_max"}
+    if options_flow:
+        assert hass.config_entries.async_entries(DOMAIN) == [entry]
+        assert entry.options == original_options
+        assert entry.data == ENTRY
+    else:
+        assert hass.config_entries.async_entries(DOMAIN) == []
+
+    result = await manager.async_configure(flow_id, {**details, "min_walk": 5, "max_walk": 30})
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    await hass.async_block_till_done()
+    entries = hass.config_entries.async_entries(DOMAIN)
+    assert len(entries) == 1
+    stored = entries[0].options if options_flow else entries[0].data
+    assert stored["min_walk"] == 5
+    assert stored["max_walk"] == 30
+
+
 # --------------------------------------------------------------- pet events
 
 
