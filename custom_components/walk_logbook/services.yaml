@@ -39,3 +39,15 @@ log_event:
       example: "2026-12-01 08:15:00"
       selector:
         datetime:
+
+set_start_time:
+  target:
+    entity:
+      integration: walk_logbook
+      domain: binary_sensor
+  fields:
+    start:
+      required: true
+      example: "2026-12-04 17:05:00"
+      selector:
+        datetime:

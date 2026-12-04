@@ -18,6 +18,9 @@
     },
     "log_event": {
       "service": "mdi:clipboard-plus"
+    },
+    "set_start_time": {
+      "service": "mdi:clock-edit-outline"
     }
   }
 }

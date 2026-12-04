@@ -378,6 +378,7 @@ def test_pet_events_sorted_capped_and_persisted():
 def test_old_saved_state_without_pet_events_loads():
     assert engine.WalkEngine.load_state({"tracking": False, "history": []}).pet_events == []
 
+
 def test_delete_last_walk_preserves_active_walk_and_persists():
     eng, _ = make()
     latest = eng.add_walk(T0 + 100, T0 + 200)
@@ -393,3 +394,60 @@ def test_delete_last_walk_preserves_active_walk_and_persists():
     assert eng.delete_last_walk() == earlier
     with pytest.raises(engine.WalkError, match="no_walks"):
         eng.delete_last_walk()
+
+
+def _auto_walk(eng):
+    eng.on_ssid("HomeNet", T0 - 3600, initial=True)
+    leave(eng, T0)
+    eng.tick(T0 + 60)
+    assert eng.state.tracking
+
+
+def test_set_start_moves_running_walk_and_is_logged_with_new_start():
+    eng, _ = make()
+    _auto_walk(eng)
+    assert kinds(eng.set_start(T0 - 5 * MIN, T0 + 2 * MIN)) == []
+    assert eng.state.departed == T0 - 5 * MIN
+    eng.on_ssid("HomeNet", T0 + 20 * MIN)
+    effects = eng.tick(T0 + 21 * MIN)
+    assert kinds(effects) == ["completed"]
+    assert effects[0].walk.start == T0 - 5 * MIN
+    assert effects[0].walk.duration == 25 * MIN
+
+
+def test_set_start_can_move_later_and_survives_restart():
+    eng, _ = make()
+    _auto_walk(eng)
+    eng.set_start(T0 + MIN, T0 + 2 * MIN)
+    restored = engine.WalkEngine.load_state(eng.dump())
+    assert restored.tracking and restored.departed == T0 + MIN
+
+
+def test_set_start_rejects_future_and_idle():
+    eng, _ = make()
+    with pytest.raises(engine.WalkError) as err:
+        eng.set_start(T0, T0 + MIN)
+    assert err.value.reason == "not_tracking"
+    _auto_walk(eng)
+    with pytest.raises(engine.WalkError) as err:
+        eng.set_start(T0 + 10 * MIN, T0 + 2 * MIN)
+    assert err.value.reason == "start_in_future"
+    assert eng.state.departed == T0
+
+
+def test_set_start_recomputes_too_long_exclusion():
+    eng, _ = make(max_duration=600)
+    _auto_walk(eng)
+    eng.tick(T0 + 700)
+    assert eng.state.excluded and eng.state.excluded_reason == engine.EXCLUDED_TOO_LONG
+    eng.set_start(T0 + 300, T0 + 700)  # now only 400 s long
+    assert not eng.state.excluded
+    eng.set_start(T0 - 300, T0 + 700)  # 1000 s long: excluded again
+    assert eng.state.excluded_reason == engine.EXCLUDED_TOO_LONG
+
+
+def test_set_start_reschedules_stale_deadline():
+    eng, _ = make(max_duration=600)
+    _auto_walk(eng)
+    eng.set_start(T0 + 300, T0 + 301)
+    assert eng.next_deadline() == T0 + 300 + 600 + 1

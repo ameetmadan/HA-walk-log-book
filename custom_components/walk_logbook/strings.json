@@ -134,6 +134,11 @@
       "delete_last_walk": {
         "name": "Delete last walk"
       }
+    },
+    "datetime": {
+      "start_time": {
+        "name": "Walk start time"
+      }
     }
   },
   "exceptions": {
@@ -154,6 +159,9 @@
     },
     "no_walks": {
       "message": "There are no saved walks to delete."
+    },
+    "start_in_future": {
+      "message": "The start time cannot be in the future."
     }
   },
   "services": {
@@ -182,6 +190,16 @@
         "time": {
           "name": "Time",
           "description": "When it happened. Leave empty for now."
+        }
+      }
+    },
+    "set_start_time": {
+      "name": "Set start time",
+      "description": "Change the start time of the walk in progress, e.g. when automatic detection noticed you leaving a few minutes late.",
+      "fields": {
+        "start": {
+          "name": "Start",
+          "description": "When the walk really started. Cannot be in the future."
         }
       }
     }

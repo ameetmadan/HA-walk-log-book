@@ -297,6 +297,11 @@ class WalkManager:
         self._process(self._guard(self.engine.cancel))
 
     @callback
+    def set_start(self, start: datetime) -> None:
+        """Change the start time of the running walk."""
+        self._process(self._guard(lambda: self.engine.set_start(_to_ts(start), self._now())))
+
+    @callback
     def add_walk(self, start: datetime, end: datetime) -> None:
         """Backfill a walk."""
         walk = self._guard(lambda: self.engine.add_walk(_to_ts(start), _to_ts(end)))

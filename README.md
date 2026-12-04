@@ -91,6 +91,8 @@ Add one entry per dog/person; each has its own entities and history.
 | `button.dog_start_walk` / `_finish_walk` / `_cancel_walk` | Manual controls |
 | `button.dog_log_pee`, `_poop`, `_food`, `_water`, `_medicine`, `_treat` | One-tap quick log (only the types you enabled) |
 | `sensor.dog_last_pee`, … | Timestamp of the last event of that type; attributes `today` and `last_7_days` counts |
+| `datetime.dog_walk_start_time` | Start of the walk in progress (unavailable otherwise). Change it to correct a late auto-detected start |
+| Service `walk_logbook.set_start_time` | Change the running walk's start (`start`, not in the future) |
 | Service `walk_logbook.add_walk` | Backfill a past walk (`start`, `end`) |
 | Service `walk_logbook.log_event` | Log an event (`event_type`, optional `time` to backdate) — handy for voice assistants, NFC tags, automations |
 | Events `walk_logbook_walk`, `walk_logbook_event` | Fired for every logged walk / quick log; use them in your own automations |

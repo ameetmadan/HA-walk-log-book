@@ -59,6 +59,15 @@ cards:
           icon_height: 32px
           tap_action:
             action: toggle
+  - type: conditional
+    conditions:
+      - entity: binary_sensor.dog_walk_in_progress
+        state: "on"
+    card:
+      type: entities
+      entities:
+        - entity: datetime.dog_walk_start_time
+          name: Started at (tap to correct)
   # Quick-log row: keep only the types you enabled in Configure > Quick-log buttons.
   - type: horizontal-stack
     cards:
