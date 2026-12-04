@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.0 — 2026-12-04
 
 - The optional notification is now also sent when a walk ends automatically
   (phone back on home Wi-Fi) and is logged. Manual Finish/Cancel do not notify.
