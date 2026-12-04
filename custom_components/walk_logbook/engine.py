@@ -194,6 +194,23 @@ class WalkEngine:
         self._clear()
         return [Effect("cancelled")]
 
+    def set_start(self, start: float, now: float) -> list[Effect]:
+        """Correct when the running walk began (e.g. auto-detection lagged behind).
+
+        The new start may be earlier or later than the current one, but not in the future.
+        """
+        if not self.state.tracking:
+            raise WalkError("not_tracking")
+        if start > now:
+            raise WalkError("start_in_future")
+        s = self.state
+        s.departed = start
+        # A "too long" exclusion only reflected the old start; tick() re-applies it if still true.
+        if s.excluded_reason == EXCLUDED_TOO_LONG:
+            s.excluded = False
+            s.excluded_reason = None
+        return self.tick(now)
+
     def add_walk(self, start: float, end: float) -> Walk:
         """Backfill a walk after the fact."""
         if end <= start:

@@ -20,6 +20,7 @@ from .const import (
     EVENT_TYPES,
     SERVICE_ADD_WALK,
     SERVICE_LOG_EVENT,
+    SERVICE_SET_START,
 )
 from .coordinator import WalkConfigEntry
 from .entity import WalkEntity
@@ -41,6 +42,11 @@ async def async_setup_entry(
         SERVICE_LOG_EVENT,
         {vol.Required(ATTR_EVENT_TYPE): vol.In(EVENT_TYPES), vol.Optional(ATTR_TIME): cv_datetime},
         "async_log_event",
+    )
+    entity_platform.async_get_current_platform().async_register_entity_service(
+        SERVICE_SET_START,
+        {vol.Required(ATTR_START): cv_datetime},
+        "async_set_start_time",
     )
 
 
@@ -71,6 +77,10 @@ class WalkActiveBinarySensor(WalkEntity, BinarySensorEntity):
     async def async_add_walk(self, start, end) -> None:
         """Entity service: backfill a walk."""
         self.manager.add_walk(start, end)
+
+    async def async_set_start_time(self, start) -> None:
+        """Entity service: change the start time of the running walk."""
+        self.manager.set_start(start)
 
     async def async_log_event(self, event_type: str, time=None) -> None:
         """Entity service: log a pet event now or at ``time``."""

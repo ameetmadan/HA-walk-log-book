@@ -206,6 +206,73 @@ async def test_manual_start_finish_and_errors(hass: HomeAssistant, freezer) -> N
     assert len(events) == 1 and events[0].data["source"] == "manual"
 
 
+async def test_set_start_time_service_and_entity(hass: HomeAssistant, freezer) -> None:
+    await _setup(hass)
+    events = async_capture_events(hass, EVENT_WALK)
+    start_entity = "datetime.dog_walk_start_time"
+    assert hass.states.get(start_entity).state == "unavailable"
+
+    await _leave(hass, freezer)
+    assert _active(hass).state == "on"
+    assert hass.states.get(start_entity).state != "unavailable"
+
+    now = dt_util.now()
+    await hass.services.async_call(
+        "walk_logbook",
+        "set_start_time",
+        {
+            "entity_id": "binary_sensor.dog_walk_in_progress",
+            "start": (now - timedelta(minutes=5)).isoformat(),
+        },
+        blocking=True,
+    )
+    started = dt_util.parse_datetime(_active(hass).attributes["started"])
+    assert abs((started - (now - timedelta(minutes=5))).total_seconds()) < 1
+
+    # The datetime entity edits the same value.
+    await hass.services.async_call(
+        "datetime",
+        "set_value",
+        {"entity_id": start_entity, "datetime": (now - timedelta(minutes=8)).isoformat()},
+        blocking=True,
+    )
+    started = dt_util.parse_datetime(_active(hass).attributes["started"])
+    assert abs((started - (now - timedelta(minutes=8))).total_seconds()) < 1
+
+    with pytest.raises(ServiceValidationError):
+        await hass.services.async_call(
+            "walk_logbook",
+            "set_start_time",
+            {
+                "entity_id": "binary_sensor.dog_walk_in_progress",
+                "start": (now + timedelta(minutes=5)).isoformat(),
+            },
+            blocking=True,
+        )
+
+    await _advance(hass, freezer, 20 * 60)
+    hass.states.async_set(SSID, "HomeNet")
+    await hass.async_block_till_done()
+    await _advance(hass, freezer, 61)
+    assert len(events) == 1
+    assert events[0].data["duration_minutes"] >= 28
+    assert hass.states.get(start_entity).state == "unavailable"
+
+
+async def test_set_start_time_requires_running_walk(hass: HomeAssistant) -> None:
+    await _setup(hass)
+    with pytest.raises(ServiceValidationError):
+        await hass.services.async_call(
+            "walk_logbook",
+            "set_start_time",
+            {
+                "entity_id": "binary_sensor.dog_walk_in_progress",
+                "start": (dt_util.now() - timedelta(minutes=5)).isoformat(),
+            },
+            blocking=True,
+        )
+
+
 async def test_cancel_logs_nothing(hass: HomeAssistant) -> None:
     await _setup(hass)
     events = async_capture_events(hass, EVENT_WALK)

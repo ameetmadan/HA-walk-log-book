@@ -4,6 +4,9 @@
 
 - The optional notification is now also sent when a walk ends automatically
   (phone back on home Wi-Fi) and is logged. Manual Finish/Cancel do not notify.
+- Edit the start time of a walk in progress (`datetime.<name>_walk_start_time` entity or
+  `walk_logbook.set_start_time` service) — fixes automatic starts that lag a few minutes behind
+  when you actually left. The new start is used for the logged duration.
 
 ## 0.1.0 — 2026-12-02
 

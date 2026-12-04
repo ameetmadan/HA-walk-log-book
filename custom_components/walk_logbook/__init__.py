@@ -9,7 +9,7 @@ from homeassistant.helpers import entity_registry as er
 from .const import EVENT_TYPES
 from .coordinator import WalkConfigEntry, WalkManager
 
-PLATFORMS = [Platform.BINARY_SENSOR, Platform.SENSOR, Platform.BUTTON]
+PLATFORMS = [Platform.BINARY_SENSOR, Platform.SENSOR, Platform.BUTTON, Platform.DATETIME]
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: WalkConfigEntry) -> bool:

@@ -43,6 +43,7 @@ EVENT_PET = f"{DOMAIN}_event"
 
 SERVICE_ADD_WALK = "add_walk"
 SERVICE_LOG_EVENT = "log_event"
+SERVICE_SET_START = "set_start_time"
 ATTR_EVENT_TYPE = "event_type"
 ATTR_TIME = "time"
 ATTR_START = "start"
