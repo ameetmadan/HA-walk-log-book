@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import timedelta
+from datetime import datetime, timedelta
 
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
@@ -629,3 +629,76 @@ async def test_delete_last_walk_button(hass: HomeAssistant, freezer) -> None:
         await hass.services.async_call(
             "button", "press", {"entity_id": "button.dog_delete_last_walk"}, blocking=True
         )
+
+
+# ----------------------------------------------------------- midnight rollover
+
+
+@pytest.mark.parametrize("zone", ["Europe/Zurich", "America/Los_Angeles"])
+async def test_midnight_refresh_rolls_daily_sensors_without_other_changes(
+    hass: HomeAssistant, freezer, zone: str
+) -> None:
+    """The 00:00:05 local refresh resets "today" values and drops the oldest 7-day day.
+
+    Nothing else touches the entities between the two checks, so the new states can only
+    come from the midnight listener registered in ``WalkManager.async_start``.
+    """
+    await hass.config.async_set_time_zone(zone)
+    tz = dt_util.get_time_zone(zone)
+    freezer.move_to(datetime(2026, 1, 15, 23, 30, tzinfo=tz))
+    entry = await _setup(hass)
+    manager = entry.runtime_data
+
+    # A completed walk and a pet event on the same local day, before midnight.
+    walk_start = datetime(2026, 1, 15, 22, 30, tzinfo=tz)
+    walk_end = datetime(2026, 1, 15, 23, 0, tzinfo=tz)
+    manager.add_walk(walk_start, walk_end)
+    manager.log_event("pee", datetime(2026, 1, 15, 23, 15, tzinfo=tz))
+    # Pet events on the oldest day inside the 7-day window (15th - 6 days = 9th), at both
+    # ends of that day so the cutoff is exercised in either direction from UTC.
+    manager.log_event("pee", datetime(2026, 1, 9, 0, 1, tzinfo=tz))
+    manager.log_event("poop", datetime(2026, 1, 9, 23, 59, tzinfo=tz))
+    await hass.async_block_till_done()
+
+    walks_today = hass.states.get("sensor.dog_walks_today")
+    walk_time = hass.states.get("sensor.dog_walk_time_today")
+    last_walk = hass.states.get("sensor.dog_last_walk")
+    last_duration = hass.states.get("sensor.dog_last_walk_duration")
+    last_pee = hass.states.get("sensor.dog_last_pee")
+    last_poop = hass.states.get("sensor.dog_last_poop")
+    assert walks_today.state == "1"
+    assert float(walk_time.state) == 30.0
+    assert last_pee.attributes["today"] == 1 and last_pee.attributes["last_7_days"] == 2
+    assert last_poop.attributes["today"] == 0 and last_poop.attributes["last_7_days"] == 1
+
+    # One second before the refresh nothing has been rewritten yet.
+    await _advance(hass, freezer, 30 * 60 + 4)
+    assert dt_util.now() == datetime(2026, 1, 16, 0, 0, 4, tzinfo=tz)
+    assert hass.states.get("sensor.dog_walks_today") is walks_today
+    assert hass.states.get("sensor.dog_last_pee") is last_pee
+
+    await _advance(hass, freezer, 1)  # 00:00:05 local: the scheduled refresh
+    assert dt_util.now() == datetime(2026, 1, 16, 0, 0, 5, tzinfo=tz)
+
+    # Today's totals reset ...
+    assert hass.states.get("sensor.dog_walks_today").state == "0"
+    assert float(hass.states.get("sensor.dog_walk_time_today").state) == 0
+    pee = hass.states.get("sensor.dog_last_pee")
+    assert pee.attributes["today"] == 0
+    assert pee.attributes["last_7_days"] == 1  # the 9th has dropped out, the 15th remains
+    poop = hass.states.get("sensor.dog_last_poop")
+    assert poop.attributes["today"] == 0
+    assert poop.attributes["last_7_days"] == 0
+
+    # ... while the "last ..." timestamps and walk details are untouched.
+    after_walk = hass.states.get("sensor.dog_last_walk")
+    assert after_walk.state == last_walk.state != "unknown"
+    assert dt_util.parse_datetime(after_walk.state) == walk_end
+    assert after_walk.attributes["started"] == walk_start.isoformat()
+    assert after_walk.attributes["source"] == "backfill"
+    assert after_walk.attributes["duration_minutes"] == 30.0
+    assert hass.states.get("sensor.dog_last_walk_duration").state == last_duration.state
+    assert hass.states.get("sensor.dog_last_pee").state == last_pee.state
+    assert dt_util.parse_datetime(pee.state) == datetime(2026, 1, 15, 23, 15, tzinfo=tz)
+    assert hass.states.get("sensor.dog_last_poop").state == last_poop.state
+    assert dt_util.parse_datetime(poop.state) == datetime(2026, 1, 9, 23, 59, tzinfo=tz)
