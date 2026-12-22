@@ -38,6 +38,11 @@ async def async_setup_entry(
         "async_add_walk",
     )
     entity_platform.async_get_current_platform().async_register_entity_service(
+        "edit_last_walk",
+        {vol.Optional(ATTR_START): cv_datetime, vol.Required(ATTR_END): cv_datetime},
+        "async_edit_last_walk",
+    )
+    entity_platform.async_get_current_platform().async_register_entity_service(
         SERVICE_LOG_EVENT,
         {vol.Required(ATTR_EVENT_TYPE): vol.In(EVENT_TYPES), vol.Optional(ATTR_TIME): cv_datetime},
         "async_log_event",
@@ -71,6 +76,10 @@ class WalkActiveBinarySensor(WalkEntity, BinarySensorEntity):
     async def async_add_walk(self, start, end) -> None:
         """Entity service: backfill a walk."""
         self.manager.add_walk(start, end)
+
+    async def async_edit_last_walk(self, end, start=None) -> None:
+        """Correct the latest recorded walk."""
+        self.manager.edit_last_walk(end, start)
 
     async def async_log_event(self, event_type: str, time=None) -> None:
         """Entity service: log a pet event now or at ``time``."""

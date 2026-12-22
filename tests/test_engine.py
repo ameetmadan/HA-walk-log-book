@@ -310,3 +310,33 @@ def test_pet_events_sorted_capped_and_persisted():
 
 def test_old_saved_state_without_pet_events_loads():
     assert engine.WalkEngine.load_state({"tracking": False, "history": []}).pet_events == []
+
+
+def test_return_confirmation_does_not_extend_walk_past_limit():
+    eng, _ = make(min_duration=60, max_duration=120)
+    leave(eng, T0)
+    eng.tick(T0 + 60)
+    eng.on_ssid("HomeNet", T0 + 120)
+    assert eng.next_deadline() == T0 + 180
+    assert eng.tick(T0 + 180)[0].walk.duration == 120
+
+
+def test_finishing_manual_walk_while_away_does_not_restart_it():
+    eng, _ = make()
+    eng.start_manual(T0)
+    leave(eng, T0 + 10)
+    eng.finish_manual(T0 + 80)
+    assert eng.tick(T0 + 81) == []
+    assert not eng.state.tracking
+
+
+def test_edit_last_walk_preserves_source_and_validates_before_changing():
+    eng, _ = make()
+    with pytest.raises(engine.WalkError, match="no_walks"):
+        eng.edit_last_walk(T0)
+    eng.start_manual(T0)
+    eng.finish_manual(T0 + 100)
+    eng.edit_last_walk(T0 + 200)
+    with pytest.raises(engine.WalkError, match="end_before_start"):
+        eng.edit_last_walk(T0)
+    assert eng.load_state(eng.dump()).history == [engine.Walk(T0, T0 + 200, "manual")]

@@ -429,3 +429,22 @@ async def test_restart_with_missing_phone_entity_keeps_walk_valid(hass: HomeAssi
     await hass.async_block_till_done()
     await _advance(hass, freezer, 61)
     assert len(events) == 1
+
+
+async def test_edit_older_walk_in_options(hass: HomeAssistant) -> None:
+    entry = await _setup(hass)
+    engine = entry.runtime_data.engine
+    first = engine.add_walk(1700000000.123, 1700000900)
+    latest = engine.add_walk(1700100000, 1700100900)
+    flow = hass.config_entries.options
+    result = await flow.async_init(entry.entry_id)
+    result = await flow.async_configure(result["flow_id"], {"next_step_id": "pick_walk"})
+    result = await flow.async_configure(result["flow_id"], {"walk": "1"})
+    fields = {str(key): key.default() for key in result["data_schema"].schema}
+    result = await flow.async_configure(result["flow_id"], {**fields, "end": fields["start"]})
+    assert result["errors"] == {"end": "end_before_start"}
+    end = dt_util.as_local(dt_util.utc_from_timestamp(1700001800))
+    result = await flow.async_configure(result["flow_id"], {**fields, "end": end.isoformat()})
+    assert result["reason"] == "walk_saved"
+    assert first.start == 1700000000.123 and first.end == 1700001800
+    assert latest.end == 1700100900

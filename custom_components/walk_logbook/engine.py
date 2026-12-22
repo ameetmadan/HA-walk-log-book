@@ -147,7 +147,7 @@ class WalkEngine:
             self._home_since = None
             self._away_since = now
             # A restart while already away must never start a walk.
-            self._departure_pending = not initial
+            self._departure_pending = not initial and not self.state.tracking
         else:
             self._away_since = None
             self._departure_pending = False
@@ -201,6 +201,24 @@ class WalkEngine:
         self._record(walk)
         return walk
 
+    def edit_last_walk(self, end: float, start: float | None = None) -> None:
+        """Correct the most recent recorded walk, preserving its source."""
+        history = self.state.history
+        if not history:
+            raise WalkError("no_walks")
+        self.edit_walk(history[-1], end, start)
+
+    def edit_walk(self, walk: Walk, end: float, start: float | None = None) -> None:
+        """Edit the selected record even if other walks have since been added."""
+        history = self.state.history
+        if not any(item is walk for item in history):
+            raise WalkError("walk_missing")
+        start = walk.start if start is None else start
+        if end <= start:
+            raise WalkError("end_before_start")
+        walk.start, walk.end = start, end
+        history.sort(key=lambda w: w.start)
+
     def log_pet_event(self, kind: str, ts: float) -> PetEvent:
         """Record a quick-log event (pee, poop, food, ...)."""
         event = PetEvent(ts, kind)
@@ -235,7 +253,8 @@ class WalkEngine:
         # 2. Exclusion + stale protection
         if s.tracking:
             self._refresh_exclusion(now)
-            if s.departed is not None and now - s.departed > cfg.max_duration:
+            outing_end = self._home_since if self._home_since is not None else now
+            if s.departed is not None and outing_end - s.departed > cfg.max_duration:
                 self._exclude(EXCLUDED_TOO_LONG)
 
         # 3. Auto-finish
@@ -268,7 +287,7 @@ class WalkEngine:
         if s.tracking:
             if self._ssid_away is False and self._home_since is not None:
                 candidates.append(self._home_since + cfg.return_delay)
-            if s.departed is not None and not s.excluded:
+            if s.departed is not None and not s.excluded and self._home_since is None:
                 candidates.append(s.departed + cfg.max_duration + 1)
         return min(candidates) if candidates else None
 
@@ -276,6 +295,7 @@ class WalkEngine:
 
     def _begin(self, start: float, *, manual: bool) -> None:
         s = self.state
+        self._departure_pending = False
         s.tracking = True
         s.manual = manual
         s.excluded = False

@@ -37,16 +37,6 @@
   },
   "options": {
     "step": {
-      "init": {
-        "title": "Walk Logbook entities",
-        "data": {
-          "phone_tracker": "Phone location (device tracker or person)",
-          "ssid_sensor": "Phone Wi-Fi name sensor (Companion app 'SSID')",
-          "door_sensor": "Door sensor (walk can only start after it opens)",
-          "zone": "Allowed zone (leaving it excludes the whole outing)",
-          "notify_entity": "Notify when a walk starts automatically"
-        }
-      },
       "details": {
         "title": "Wi-Fi and timing",
         "data": {
@@ -58,11 +48,47 @@
           "max_walk": "Longest walk to log",
           "event_types": "Quick-log buttons"
         }
+      },
+      "entities": {
+        "title": "Walk Logbook entities",
+        "data": {
+          "phone_tracker": "Phone location (device tracker or person)",
+          "ssid_sensor": "Phone Wi-Fi name sensor (Companion app 'SSID')",
+          "door_sensor": "Door sensor (walk can only start after it opens)",
+          "zone": "Allowed zone (leaving it excludes the whole outing)",
+          "notify_entity": "Notify when a walk starts automatically"
+        }
+      },
+      "init": {
+        "title": "Walk Logbook",
+        "menu_options": {
+          "pick_walk": "Edit a recorded walk",
+          "entities": "Configure entities and timing"
+        }
+      },
+      "pick_walk": {
+        "title": "Choose a recorded walk",
+        "data": {
+          "walk": "Walk"
+        }
+      },
+      "edit_walk": {
+        "title": "Edit walk times",
+        "data": {
+          "start": "Start",
+          "end": "End"
+        }
       }
     },
     "error": {
       "no_home_ssid": "Add at least one home Wi-Fi network name.",
-      "min_ge_max": "The shortest walk must be shorter than the longest walk."
+      "min_ge_max": "The shortest walk must be shorter than the longest walk.",
+      "end_before_start": "The end time must be after the start time."
+    },
+    "abort": {
+      "no_walks": "There are no recorded walks to edit.",
+      "walk_saved": "Walk times saved.",
+      "walk_changed": "This walk changed or is no longer available. Open the picker again."
     }
   },
   "entity": {
@@ -148,6 +174,9 @@
     },
     "event_not_tracked": {
       "message": "The event type {event_type} is not enabled for this entry. Turn it on under Configure > Quick-log buttons."
+    },
+    "no_walks": {
+      "message": "There are no completed walks to edit."
     }
   },
   "services": {
@@ -176,6 +205,20 @@
         "time": {
           "name": "Time",
           "description": "When it happened. Leave empty for now."
+        }
+      }
+    },
+    "edit_last_walk": {
+      "name": "Edit last walk",
+      "description": "Correct the end time of the most recent recorded walk. Optionally correct its start time too.",
+      "fields": {
+        "start": {
+          "name": "Start",
+          "description": "When the walk started."
+        },
+        "end": {
+          "name": "End",
+          "description": "When the walk ended."
         }
       }
     }

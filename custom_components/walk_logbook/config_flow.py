@@ -13,6 +13,7 @@ from homeassistant.config_entries import (
 from homeassistant.const import CONF_NAME
 from homeassistant.core import callback
 from homeassistant.helpers.selector import (
+    DateTimeSelector,
     EntitySelector,
     EntitySelectorConfig,
     NumberSelector,
@@ -22,7 +23,8 @@ from homeassistant.helpers.selector import (
     SelectSelectorConfig,
     TextSelector,
 )
-from homeassistant.util import slugify
+from homeassistant.helpers.config_validation import datetime as cv_datetime
+from homeassistant.util import dt as dt_util, slugify
 
 from .compat import vol
 from .const import (
@@ -170,12 +172,59 @@ class WalkLogbookConfigFlow(_FlowMixin, ConfigFlow, domain=DOMAIN):
         return WalkLogbookOptionsFlow()
 
 
+def _local_time(timestamp: float) -> str:
+    return dt_util.as_local(dt_util.utc_from_timestamp(timestamp)).strftime("%Y-%m-%d %H:%M:%S")
+
+
 class WalkLogbookOptionsFlow(_FlowMixin, OptionsFlowWithReload):
     """Re-edit everything except the name."""
 
     _data: dict[str, Any]
 
     async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        return self.async_show_menu(step_id="init", menu_options=["pick_walk", "entities"])
+
+    async def async_step_pick_walk(self, user_input=None) -> ConfigFlowResult:
+        if user_input is not None:
+            self._walk = self._choices[user_input["walk"]]
+            self._original = (self._walk.start, self._walk.end)
+            return await self.async_step_edit_walk()
+        history = self.config_entry.runtime_data.engine.state.history
+        if not history:
+            return self.async_abort(reason="no_walks")
+        self._choices = {str(i): walk for i, walk in enumerate(reversed(history))}
+        options = []
+        for key, walk in self._choices.items():
+            start, end = (_local_time(ts) for ts in (walk.start, walk.end))
+            options.append({"value": key, "label": f"{start} – {end} ({walk.source})"})
+        return self.async_show_form(step_id="pick_walk", data_schema=vol.Schema({
+            vol.Required("walk"): SelectSelector(SelectSelectorConfig(options=options))
+        }))
+
+    async def async_step_edit_walk(self, user_input=None) -> ConfigFlowResult:
+        manager = self.config_entry.runtime_data
+        if not any(item is self._walk for item in manager.engine.state.history) or (
+            self._walk.start, self._walk.end
+        ) != self._original:
+            return self.async_abort(reason="walk_changed")
+        defaults = {key: _local_time(ts) for key, ts in zip(("start", "end"), self._original)}
+        errors = {}
+        if user_input is not None:
+            start, end = (
+                original if user_input[key] == defaults[key]
+                else dt_util.as_utc(cv_datetime(user_input[key])).timestamp()
+                for key, original in zip(("start", "end"), self._original)
+            )
+            if end > start:
+                manager.edit_walk(self._walk, start, end)
+                return self.async_abort(reason="walk_saved")
+            errors["end"] = "end_before_start"
+        return self.async_show_form(step_id="edit_walk", errors=errors, data_schema=vol.Schema({
+            vol.Required(key, default=(user_input or defaults)[key]): DateTimeSelector()
+            for key in ("start", "end")
+        }))
+
+    async def async_step_entities(self, user_input=None) -> ConfigFlowResult:
         """Entities."""
         merged = {**self.config_entry.data, **self.config_entry.options}
         if user_input is not None:
@@ -183,7 +232,7 @@ class WalkLogbookOptionsFlow(_FlowMixin, OptionsFlowWithReload):
             return await self.async_step_details()
         self._data = merged
         return self.async_show_form(
-            step_id="init", data_schema=_entities_schema(merged, with_name=False)
+            step_id="entities", data_schema=_entities_schema(merged, with_name=False)
         )
 
     async def async_step_details(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:

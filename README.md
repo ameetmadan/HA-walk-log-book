@@ -92,6 +92,8 @@ Add one entry per dog/person; each has its own entities and history.
 | `button.dog_log_pee`, `_poop`, `_food`, `_water`, `_medicine`, `_treat` | One-tap quick log (only the types you enabled) |
 | `sensor.dog_last_pee`, … | Timestamp of the last event of that type; attributes `today` and `last_7_days` counts |
 | Service `walk_logbook.add_walk` | Backfill a past walk (`start`, `end`) |
+| Edit a recorded walk | In **Settings → Devices & services → Walk Logbook → Configure → Edit a recorded walk**, choose any of the up to 200 retained walks for that dog and correct its start or end time. |
+| Action `walk_logbook.edit_last_walk` | In **Developer Tools → Actions**, select **Walk Logbook: Edit last walk**, choose the walk-in-progress entity for your dog, and enter the corrected end time. Optionally enter a corrected start time. |
 | Service `walk_logbook.log_event` | Log an event (`event_type`, optional `time` to backdate) — handy for voice assistants, NFC tags, automations |
 | Events `walk_logbook_walk`, `walk_logbook_event` | Fired for every logged walk / quick log; use them in your own automations |
 

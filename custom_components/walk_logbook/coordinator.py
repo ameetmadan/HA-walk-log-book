@@ -288,6 +288,18 @@ class WalkManager:
         self._process(self._guard(self.engine.cancel))
 
     @callback
+    def edit_walk(self, walk: Walk, start: float, end: float) -> None:
+        """Save a correction from the history picker."""
+        self._guard(lambda: self.engine.edit_walk(walk, end, start))
+        self._process([])
+
+    @callback
+    def edit_last_walk(self, end: datetime, start: datetime | None = None) -> None:
+        """Correct recorded times and refresh dependent sensors."""
+        self._guard(lambda: self.engine.edit_last_walk(_to_ts(end), _to_ts(start) if start else None))
+        self._process([])
+
+    @callback
     def add_walk(self, start: datetime, end: datetime) -> None:
         """Backfill a walk."""
         walk = self._guard(lambda: self.engine.add_walk(_to_ts(start), _to_ts(end)))
